@@ -1149,15 +1149,6 @@
 
     const print = () => {
       if (!pages.value.length && !items.value.length) { Z.toast('先生成字帖', 'warn'); return; }
-      /* 手机浏览器基本不提供「另存为 PDF」，window.print() 点了等于没反应，
-         所以移动端改走 canvas 逐页截图再拼 PDF 下载（见 export.pdf.js）；
-         桌面端仍用系统打印 —— 那是矢量输出，比位图 PDF 更清楚。 */
-      if (Z.isMobile && Z.isMobile()) {
-        const els = document.querySelectorAll('.sheet');
-        const title = (doc.value && doc.value.title) || '字帖';
-        Z.exportPdf(els, title + '.pdf');
-        return;
-      }
       window.print();
     };
 
