@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tools</title>
+<style>
+
+:root {
+  --bg: #f4f6f9;
+  --panel: #ffffff;
+  --fg: #111827;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --accent: #2563eb;
+  --pin-bg: #fff1e2;
+  --pin-fg: #b45309;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .05);
+  --shadow-hover: 0 10px 24px rgba(16, 24, 40, .10);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0f15;
+    --panel: #141a22;
+    --fg: #e6edf3;
+    --muted: #8b949e;
+    --line: #26303b;
+    --accent: #58a6ff;
+    --pin-bg: #3a2a12;
+    --pin-fg: #f0b45c;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .35);
+    --shadow-hover: 0 10px 24px rgba(0, 0, 0, .45);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+a { color: inherit; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+/* 顶部标题区 */
+.hero { padding: 38px 0 14px; text-align: center; }
+.hero h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: .3px; }
+.hero .sub { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+
+/* 吸顶工具栏：搜索框 + 分类锚点 */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.bar-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.search { position: relative; flex: 0 1 380px; min-width: 0; }
+.search svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.search input {
+  width: 100%;
+  padding: 9px 12px 9px 36px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 14px;
+  outline: none;
+}
+.search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); }
+.chips { display: flex; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 13px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+
+/* 分类分区 */
+main { padding-top: 6px; padding-bottom: 36px; }
+.section { margin: 26px 0 30px; scroll-margin-top: 76px; }
+.sec-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; }
+.sec-ico {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--c, var(--accent));
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+}
+.sec-title { margin: 0; font-size: 18px; font-weight: 650; }
+.cnt {
+  flex: none;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 18px;
+}
+.pin-badge {
+  flex: none;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--pin-bg);
+  color: var(--pin-fg);
+  font-size: 11.5px;
+  line-height: 18px;
+}
+.sec-note { color: var(--muted); font-size: 12.5px; }
+
+/* 卡片墙 */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.card {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  min-height: 66px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--c, var(--accent)); box-shadow: var(--shadow-hover); }
+.ico {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--c, var(--accent));
+  color: #fff;
+  font-weight: 700;
+  font-size: 16px;
+}
+.body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.name-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.name { font-weight: 650; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge {
+  flex: none;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--c, var(--accent));
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+}
+.desc { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta { display: flex; align-items: center; gap: 8px; margin-top: 2px; color: var(--muted); font-size: 11.5px; }
+.meta .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta .tail { flex: none; white-space: nowrap; }
+
+/* 二级及更深的分组 */
+.subgroup { margin-top: 14px; padding-left: 14px; border-left: 2px solid var(--line); }
+.sub-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; font-size: 14.5px; font-weight: 650; }
+.sub-name { font-size: 14.5px; }
+.dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--c, var(--accent)); }
+
+.empty { padding: 40px 0; text-align: center; color: var(--muted); }
+footer { padding: 0 0 30px; text-align: center; color: var(--muted); font-size: 12px; }
+.hidden { display: none !important; }
+
+@media (max-width: 720px) {
+  .wrap { padding: 0 16px; }
+  .hero { padding: 24px 0 10px; }
+  .hero h1 { font-size: 21px; }
+  .bar-inner { flex-wrap: wrap; gap: 8px; padding: 8px 16px; }
+  .search { flex: 1 1 100%; }
+  .chips { flex: 1 1 100%; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .section { margin: 20px 0 24px; scroll-margin-top: 118px; }
+}
+@media (max-width: 460px) {
+  .grid { grid-template-columns: 1fr; }
+}
+
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>tools</h1>
+    <p class="sub">共 1 个文件 · 0 个分类 · 隐藏 0 个 · 生成于 2026-12-22 15:14</p>
+  </div>
+</header>
+<div class="bar">
+  <div class="bar-inner">
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="搜索文件、路径或描述…" autocomplete="off" aria-label="搜索">
+    </div>
+    <nav class="chips" aria-label="分类"><a class="chip" href="#sec-root" data-for="sec-root">根目录</a></nav>
+  </div>
+</div>
+<main class="wrap" id="list">
+<section class="section" id="sec-root"><header class="sec-head"><span class="sec-ico" style="--c:#2563eb">根</span><h2 class="sec-title">根目录</h2><span class="cnt">1</span></header><div class="grid"><a class="card" href="dashed_web.html" style="--c:#0891b2" data-path="dashed_web.html" data-search="dashed_web.html dashed_web  根目录" title="dashed_web.html"><span class="ico" aria-hidden="true">D</span><span class="body"><span class="name-row"><span class="name">dashed_web</span></span><span class="meta"><span class="path">dashed_web.html</span><span class="tail">37.1 KB · 11-05 19:25</span></span></span></a></div></section>
+<p id="empty" class="empty" hidden>没有匹配的结果</p>
+</main>
+<footer>由 build_index.py 生成</footer>
+<script>
+
+(function () {
+  'use strict';
+  var input = document.getElementById('q');
+  var emptyTip = document.getElementById('empty');
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('.section'));
+
+  // 搜索：按 data-search（路径 + 标题 + 描述）过滤卡片，空的子分组 / 分区级联隐藏
+  function applyFilter() {
+    var q = input.value.trim().toLowerCase();
+    var cards = document.querySelectorAll('.card');
+    var i, shown = 0;
+    for (i = 0; i < cards.length; i++) {
+      var hit = !q || (cards[i].dataset.search || '').indexOf(q) !== -1;
+      cards[i].classList.toggle('hidden', !hit);
+      if (hit) shown++;
+    }
+    var groups = document.querySelectorAll('.subgroup');
+    for (i = 0; i < groups.length; i++) {
+      groups[i].classList.toggle('hidden', !groups[i].querySelector('.card:not(.hidden)'));
+    }
+    for (i = 0; i < sections.length; i++) {
+      var emptySec = !sections[i].querySelector('.card:not(.hidden)');
+      sections[i].classList.toggle('hidden', emptySec);
+      var chip = document.querySelector('.chip[data-for="' + sections[i].id + '"]');
+      if (chip) chip.classList.toggle('hidden', emptySec);
+    }
+    emptyTip.hidden = !q || shown > 0;
+  }
+  input.addEventListener('input', applyFilter);
+
+  // 滚动时高亮当前所在分区的锚点
+  if ('IntersectionObserver' in window && sections.length) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        chips.forEach(function (c) { c.classList.toggle('active', c.dataset.for === en.target.id); });
+      });
+    }, { rootMargin: '-80px 0px -70% 0px', threshold: 0 });
+    sections.forEach(function (s) { io.observe(s); });
+  }
+})();
+
+</script>
+</body>
+</html>
