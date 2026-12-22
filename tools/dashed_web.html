@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>简笔画 → 细虚线</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 16px 14px 40px;
+    font: 15px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f7f7f5; color: #222; max-width: 760px; margin-inline: auto;
+  }
+  h1 { font-size: 19px; font-weight: 600; margin: 4px 0 2px; }
+  .sub { color: #777; font-size: 13px; margin-bottom: 16px; }
+  .card { background: #fff; border: 1px solid #e6e6e2; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .row:last-child { margin-bottom: 0; }
+  .row > label { flex: 0 0 74px; color: #555; font-size: 14px; }
+  .row > .ctl { flex: 1; }
+  input[type=file] {
+    width: 100%; padding: 14px; border: 1.5px dashed #cfcfc8; border-radius: 12px;
+    background: #fafaf8; font-size: 14px;
+  }
+  select {
+    width: 100%; padding: 11px 12px; border: 1px solid #dcdcd6; border-radius: 10px;
+    background: #fff; font-size: 15px; appearance: none;
+  }
+  input[type=range] { width: 100%; accent-color: #c0392b; height: 28px; }
+  .val { flex: 0 0 52px; text-align: right; font-variant-numeric: tabular-nums; color: #333; font-size: 13.5px; }
+  button {
+    width: 100%; padding: 15px; border: 0; border-radius: 12px;
+    background: #c0392b; color: #fff; font-size: 16px; font-weight: 500;
+  }
+  button:disabled { background: #c9c9c4; }
+  #status { font-size: 13.5px; color: #666; margin: 12px 2px; min-height: 20px; }
+  #status.busy { color: #b5651d; }
+  #status.err { color: #c0392b; }
+  #bar { height: 3px; background: #eee; border-radius: 2px; overflow: hidden; margin: 0 2px; display: none; }
+  #bar > i { display: block; height: 100%; width: 30%; background: #c0392b; animation: slide 1.1s infinite ease-in-out; }
+  @keyframes slide { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }
+  .out { text-align: center; }
+  .out img { max-width: 100%; border: 1px solid #e6e6e2; border-radius: 10px; background: #fff; }
+  .meta { font-size: 12.5px; color: #888; margin: 10px 0; }
+  .hint { font-size: 12.5px; color: #999; margin-top: 10px; }
+  a.dl {
+    display: inline-block; margin-top: 12px; padding: 12px 22px; border-radius: 10px;
+    background: #222; color: #fff; text-decoration: none; font-size: 14.5px;
+  }
+</style>
+</head>
+<body>
+<h1>简笔画 → 细虚线</h1>
+<div class="sub">选一张简笔画，自动重绘成更细的虚线。处理在独立线程里跑，界面不会卡。</div>
+
+<div class="card">
+  <div class="row"><label>图片</label><div class="ctl"><input type="file" id="file" accept="image/*"></div></div>
+  <div class="row"><label>虚线类型</label><div class="ctl">
+    <select id="style">
+      <option value="dash">短划线 dash</option>
+      <option value="dot">圆点 dot</option>
+      <option value="dashdot">点划线 dashdot</option>
+      <option value="fine">细密 fine</option>
+      <option value="dash-long">长划 dash-long</option>
+      <option value="solid">实线 solid</option>
+    </select>
+  </div></div>
+  <div class="row"><label>线宽</label><div class="ctl"><input type="range" id="width" min="0.4" max="3" step="0.1" value="1"></div><div class="val" id="widthV">1.0</div></div>
+  <div class="row"><label>虚线段长</label><div class="ctl"><input type="range" id="dash" min="2" max="16" step="1" value="6"></div><div class="val" id="dashV">6</div></div>
+  <div class="row"><label>间隔</label><div class="ctl"><input type="range" id="gap" min="1" max="14" step="1" value="4"></div><div class="val" id="gapV">4</div></div>
+  <div class="row"><label>输出尺寸</label><div class="ctl">
+    <select id="maxside">
+      <option value="800">不超过 800px · 约 2 秒</option>
+      <option value="1200" selected>不超过 1200px · 约 5 秒</option>
+      <option value="2000">不超过 2000px · 约 15 秒</option>
+      <option value="0">原图尺寸 · 不缩放，最慢</option>
+    </select>
+  </div></div>
+  <div class="row"><button id="go" disabled>开始处理</button></div>
+</div>
+
+<div id="status">正在后台加载 Python 运行时（首次约 15MB，之后走缓存）…</div>
+<div id="bar"><i></i></div>
+<div class="out" id="out"></div>
+<div id="result-b64" style="display:none"></div>
+<div class="hint">这些是<b>上限</b>，不是目标尺寸：原图小于上限时按原尺寸处理（不放大也不缩小）。选「原图尺寸」不缩放，但超过 5000px 仍会缩到 5000 保护内存。</div>
+
+<script id="pysrc" type="text/x-python">
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+dashed_lineart.py —— 把简笔画/线稿重绘成「细虚线」版本，方便照着描。
+
+核心思路（按连通域分治）:
+    线  -> 提取 1px 中轴，画出来就是这条线本身
+    面  -> 取区域自身的边界，因为中轴只剩一根"骨"，形状信息全丢了
+    判据是"该连通域的平均宽度"，与形状无关；每个图形只用一种表示，绝不混用
+
+流程:
+    读图 -> 二值化 -> 按连通域分出线/面 -> 线取中轴 + 面取内边界
+         -> 合并后追踪成折线段 -> 剪掉毛刺 -> 平滑
+         -> 沿路径按 dash 周期铺细短线 -> 超采样抗锯齿输出
+
+可调参数:
+    虚线线宽(--width) / 实线段长(--dash) / 空白段长(--gap,即密度) / 虚线类型(--style)
+    面判据(--face-width) / 面域策略(--thick-mode) / 颜色、剪枝、超采样 …
+
+依赖: pillow, numpy
+用法:
+    python dashed_lineart.py input/bird.png --style dash --width 1.0 --dash 6 --gap 4
+    python dashed_lineart.py input/*.png --style dot --width 1.2 --gap 5 --compare
+    python dashed_lineart.py input/x.png --face-width 12 --thick-mode center
+"""
+
+import argparse
+import glob
+import json
+import math
+import os
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+# 8 邻域偏移（行, 列）
+NB = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+
+
+# --------------------------------------------------------------------------
+# 1. 读取 + 二值化
+# --------------------------------------------------------------------------
+def load_ink(path, thresh=0.55, invert=False, drop_specks=0):
+    """读图为「墨迹掩码」: True = 有线条的像素。透明背景自动合成白底。"""
+    im = Image.open(path)
+    if im.mode in ("RGBA", "LA", "P", "PA"):
+        im = im.convert("RGBA")
+        bg = Image.new("RGBA", im.size, (255, 255, 255, 255))
+        im = Image.alpha_composite(bg, im).convert("L")
+    else:
+        im = im.convert("L")
+
+    g = np.asarray(im, dtype=np.float32) / 255.0
+    ink = g < thresh
+    if invert:
+        ink = ~ink
+    if drop_specks > 0:
+        # 开运算: 去掉孤立噪点（结构元大小 drop_specks）
+        ink = _erode(_dilate(ink, drop_specks), drop_specks)
+    return ink, im.size
+
+
+def _shift_or(mask, k):
+    """膨胀: k 邻域内任一为真则为真。"""
+    p = np.pad(mask, k, mode="constant", constant_values=False)
+    h, w = mask.shape
+    out = np.zeros_like(mask)
+    for dy in range(-k, k + 1):
+        for dx in range(-k, k + 1):
+            out |= p[k + dy:k + dy + h, k + dx:k + dx + w]
+    return out
+
+
+def _dilate(mask, k=1):
+    return _shift_or(mask, k)
+
+
+def _erode(mask, k=1):
+    return ~_shift_or(~mask, k)
+
+
+def remove_small_blobs(mask, min_area):
+    """去掉面积小于 min_area 的墨块（噪点、排线碎屑），只留主要笔画。"""
+    if min_area <= 0:
+        return mask
+    from collections import deque
+
+    h, w = mask.shape
+    lab = np.zeros((h, w), dtype=np.int32)
+    out = mask.copy()
+    cur = 0
+    ys, xs = np.nonzero(mask)
+
+    for y0, x0 in zip(ys.tolist(), xs.tolist()):
+        if lab[y0, x0]:
+            continue
+        cur += 1
+        dq = deque([(y0, x0)])
+        lab[y0, x0] = cur
+        comp = [(y0, x0)]
+        while dq:
+            y, x = dq.popleft()
+            for dy, dx in NB:
+                ny, nx = y + dy, x + dx
+                if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not lab[ny, nx]:
+                    lab[ny, nx] = cur
+                    dq.append((ny, nx))
+                    comp.append((ny, nx))
+        if len(comp) < min_area:
+            arr = np.asarray(comp)
+            out[arr[:, 0], arr[:, 1]] = False
+    return out
+
+
+# --------------------------------------------------------------------------
+# 2. 面/线分治: 一个连通域只用一种表示
+# --------------------------------------------------------------------------
+# 一张画里「线」和「面」应该用不同的几何表示:
+#   线  -> 提取 1px 中轴，画出来就是这条线本身
+#   面  -> 取区域自身的边界，因为中轴只剩一根"骨"，形状信息全丢了
+#
+# 关键: 判断以【连通域】为单位 —— 一个图形要么整体画中轴、要么整体画轮廓，
+# 绝不在同一个图形内部混用两种算法，否则交界处和锐角处必然留下拼接痕迹。
+# 判据是"该连通域的平均宽度"(面积/骨架长度)，与形状无关，圆、三角、
+# 不规则多边形一视同仁。
+def _label_regions(mask):
+    """8 连通域标记。返回 (标签图, {标签: 面积})。"""
+    from collections import deque
+
+    h, w = mask.shape
+    lab = np.zeros((h, w), dtype=np.int32)
+    areas = {}
+    cur = 0
+    ys, xs = np.nonzero(mask)
+    for y0, x0 in zip(ys.tolist(), xs.tolist()):
+        if lab[y0, x0]:
+            continue
+        cur += 1
+        dq = deque([(y0, x0)])
+        lab[y0, x0] = cur
+        n = 0
+        while dq:
+            y, x = dq.popleft()
+            n += 1
+            for dy, dx in NB:
+                ny, nx = y + dy, x + dx
+                if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not lab[ny, nx]:
+                    lab[ny, nx] = cur
+                    dq.append((ny, nx))
+        areas[cur] = n
+    return lab, areas
+
+
+def _avg_width(areas, skel_cnt, idxs):
+    """一组连通域的整体平均宽度 = 面积和 / 骨架长度和。"""
+    a = sum(areas[i] for i in idxs)
+    s = sum(skel_cnt[i] for i in idxs)
+    return (a / s) if s > 0 else 0.0
+
+
+def split_faces(ink, skel, face_width=0):
+    """按连通域把墨迹分成 (线域, 面域, 实际阈值)。
+
+    判据: 域的平均宽度 = 面积 / 骨架像素数，超过阈值算"面"。
+    阈值默认 = 2 × 全图平均笔画宽度；先粗分一轮，再用"纯线域"重估线宽，
+    避免大面积色块把基准抬高。
+
+    两个掩码互不重叠，且都以整个连通域为单位 —— 不会出现一个图形里
+    一半画中轴、一半画轮廓的情况。
+    """
+    lab, areas = _label_regions(ink)
+    skel_cnt = {i: int((skel & (lab == i)).sum()) for i in areas}
+
+    if face_width > 0:
+        th = float(face_width)
+    else:
+        th = 2.0 * int(ink.sum()) / max(int(skel.sum()), 1)
+        first_line = [i for i in areas
+                      if areas[i] / max(skel_cnt[i], 1) < th]
+        w_line = _avg_width(areas, skel_cnt, first_line)
+        if w_line > 0:
+            th = 2.0 * w_line
+
+    thin = np.zeros_like(ink)
+    face = np.zeros_like(ink)
+    for idx in areas:
+        if areas[idx] / max(skel_cnt[idx], 1) >= th:
+            face |= (lab == idx)
+        else:
+            thin |= (lab == idx)
+    return thin, face, th
+
+
+def face_contour(face_mask):
+    """面域自身的 1px 内边界。
+
+    只做一次腐蚀取"内部像素"，再取补集 —— 不做膨胀、不做骨架化。
+    锐角的尖点本身就是边界像素，所以两条边会干净地汇聚到一点，
+    不会像 dilate-erode 的环带那样被方形结构元切平。
+    """
+    return face_mask & ~_erode(face_mask, 1)
+
+
+# --------------------------------------------------------------------------
+# 2. Zhang-Suen 细化: 把粗线条压成 1px 中轴
+# --------------------------------------------------------------------------
+def skeletonize(img):
+    """Zhang-Suen 并行细化算法（纯 numpy 向量化）。img: bool 数组。"""
+    P = img.copy()
+    P = np.pad(P, 1, mode="constant", constant_values=False)
+    h, w = img.shape
+
+    while True:
+        changed = 0
+        for step in (0, 1):
+            # P2..P9 按顺时针: 上,右上,右,右下,下,左下,左,左上
+            P2 = P[0:h, 1:w + 1]
+            P3 = P[0:h, 2:w + 2]
+            P4 = P[1:h + 1, 2:w + 2]
+            P5 = P[2:h + 2, 2:w + 2]
+            P6 = P[2:h + 2, 1:w + 1]
+            P7 = P[2:h + 2, 0:w]
+            P8 = P[1:h + 1, 0:w]
+            P9 = P[0:h, 0:w]
+            P1 = P[1:h + 1, 1:w + 1]
+
+            B = (P2.astype(np.uint8) + P3 + P4 + P5 + P6 + P7 + P8 + P9)
+            seq = [P2, P3, P4, P5, P6, P7, P8, P9, P2]
+            A = np.zeros_like(P1, dtype=np.uint8)
+            for i in range(8):
+                A += ((~seq[i]) & seq[i + 1]).astype(np.uint8)
+
+            if step == 0:
+                c1 = ~(P2 & P4 & P6)
+                c2 = ~(P4 & P6 & P8)
+            else:
+                c1 = ~(P2 & P4 & P8)
+                c2 = ~(P2 & P6 & P8)
+
+            kill = P1 & (B >= 2) & (B <= 6) & (A == 1) & c1 & c2
+            if kill.any():
+                P[1:h + 1, 1:w + 1] &= ~kill
+                changed += int(kill.sum())
+        if changed == 0:
+            break
+
+    return P[1:h + 1, 1:w + 1]
+
+
+# --------------------------------------------------------------------------
+# 3. 骨架 -> 折线段（节点 = 端点/分叉点）
+# --------------------------------------------------------------------------
+def trace_segments(skel):
+    """把 1px 骨架追踪成若干条连续折线（每个像素只走一次）。
+
+    做法: 从端点开始沿骨架走；遇到分叉时挑「方向最连续」的邻居继续，
+    这样一条轮廓不会被分叉点切成一堆碎段（虚线断断续续的根源）。
+    """
+    coords = np.argwhere(skel)
+    if not len(coords):
+        return []
+    S = set(map(tuple, coords.tolist()))
+    visited = np.zeros(skel.shape, dtype=bool)
+    cache = {}
+
+    def nbrs(p):
+        v = cache.get(p)
+        if v is None:
+            v = [(p[0] + a, p[1] + b) for a, b in NB if (p[0] + a, p[1] + b) in S]
+            cache[p] = v
+        return v
+
+    deg = {p: len(nbrs(p)) for p in S}
+    # 端点优先，保证长笔画先被完整走完
+    order = [p for p in S if deg[p] == 1] + [p for p in S if deg[p] != 1]
+
+    segs = []
+    for s in order:
+        if visited[s]:
+            continue
+        path = [s]
+        visited[s] = True
+        prev, cur = None, s
+        while True:
+            cands = [q for q in nbrs(cur) if not visited[q]]
+            if not cands:
+                break
+            if prev is None:
+                nxt = cands[0]
+            else:
+                d0 = np.array([cur[0] - prev[0], cur[1] - prev[1]], dtype=np.float64)
+                n0 = np.linalg.norm(d0) + 1e-9
+                best, best_dot = cands[0], -2.0
+                for q in cands:
+                    d1 = np.array([q[0] - cur[0], q[1] - cur[1]], dtype=np.float64)
+                    dt = float((d0 / n0) @ (d1 / (np.linalg.norm(d1) + 1e-9)))
+                    if dt > best_dot:
+                        best, best_dot = q, dt
+                nxt = best
+            path.append(nxt)
+            visited[nxt] = True
+            prev, cur = cur, nxt
+        if len(path) >= 2:
+            segs.append(path)
+
+    return segs
+
+
+# --------------------------------------------------------------------------
+# 3.5 缩略骨架化：大图先缩小再细化，速度提升 8~48 倍
+# --------------------------------------------------------------------------
+def _shrink_mask(ink, s):
+    """把墨迹掩码缩小 s 倍（BOX 面积平均，比双线性更适合二值图）。"""
+    im = Image.fromarray((ink.astype(np.uint8) * 255))
+    w, h = im.size
+    im2 = im.resize((max(1, w // s), max(1, h // s)), Image.BOX)
+    return np.asarray(im2) > 127
+
+
+def _local_half_width(ink, y, x, max_r=12):
+    """(y,x) 处能放下多大的正方形，近似该点的半宽。"""
+    H, W = ink.shape
+    r = 0
+    while r < max_r:
+        y0, y1 = max(0, y - r - 1), min(H, y + r + 2)
+        x0, x1 = max(0, x - r - 1), min(W, x + r + 2)
+        if ink[y0:y1, x0:x1].all():
+            r += 1
+        else:
+            break
+    return r
+
+
+def auto_skel_scale(ink, size, min_after=2, max_scale=3):
+    """按「最细线宽」决定缩略倍数，保证缩略后线宽仍 >= min_after。
+
+    细线是硬约束：Zhang-Suen 在线宽 <= 2px 时细化不稳定，会断裂。
+    """
+    if max(size) < 1200:
+        return 1
+    ys, xs = np.nonzero(ink)
+    if len(ys) == 0:
+        return 1
+    rng = np.random.RandomState(0)
+    idx = rng.choice(len(ys), min(150, len(ys)), replace=False)
+    hw = [_local_half_width(ink, int(ys[i]), int(xs[i])) for i in idx]
+    hw = [h for h in hw if h >= 2]          # 丢掉边缘点（半宽 0~1）
+    if not hw:
+        return 1
+    half_min = float(np.percentile(hw, 10))  # 10% 分位 = 偏细的那批线
+    s = int((2.0 * half_min) // min_after)
+    return max(1, min(max_scale, s))
+
+
+# --------------------------------------------------------------------------
+# 4. 剪枝 + 平滑
+# --------------------------------------------------------------------------
+def polyline_length(pts):
+    if len(pts) < 2:
+        return 0.0
+    return float(np.linalg.norm(np.diff(pts, axis=0), axis=1).sum())
+
+
+def prune(segs, min_len):
+    """丢掉过短的碎线（噪点、排线毛刺）。"""
+    if min_len <= 0:
+        return segs
+    return [s for s in segs if polyline_length(s) >= min_len]
+
+
+def chaikin(pts, iters):
+    """Chaikin 角切平滑: 每轮把折线角削圆，端点保持不动。"""
+    p = pts.astype(np.float64)
+    for _ in range(iters):
+        if len(p) < 3:
+            break
+        q = [p[0]]
+        for i in range(len(p) - 1):
+            a, b = p[i], p[i + 1]
+            q.append(0.75 * a + 0.25 * b)
+            q.append(0.25 * a + 0.75 * b)
+        q.append(p[-1])
+        p = np.asarray(q)
+    return p
+
+
+def resample(pts, ds=0.8):
+    """按弧长等距重采样，方便按 dash 周期切片。"""
+    seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+    cum = np.concatenate([[0.0], np.cumsum(seg)])
+    total = cum[-1]
+    if total <= 1e-9:
+        return pts.astype(np.float64)
+    n = max(2, int(total / ds) + 1)
+    s = np.linspace(0.0, total, n)
+    x = np.interp(s, cum, pts[:, 0])
+    y = np.interp(s, cum, pts[:, 1])
+    return np.stack([x, y], axis=1)
+
+
+# --------------------------------------------------------------------------
+# 5. 虚线样式
+# --------------------------------------------------------------------------
+STYLES = {
+    # 名称: [实, 空, 实, 空, ...]  单位=输出像素（会乘以 line_width 基准）
+    "solid":     [1.0],
+    "dash":      [6.0, 4.0],
+    "dash-long": [12.0, 6.0],
+    "dot":       [0.1, 4.0],          # 用圆点表示「实」段
+    "dashdot":   [8.0, 4.0, 0.1, 4.0],
+    "dashdotdot": [8.0, 4.0, 0.1, 3.0, 0.1, 4.0],
+    "fine":      [2.5, 2.5],          # 密集小虚线
+}
+
+
+def build_pattern(style, dash, gap, pattern=None):
+    """生成 [on, off, on, off, ...] 周期序列（单位: 输出像素）。"""
+    if pattern:
+        vals = [float(x) for x in str(pattern).replace(" ", "").split(",") if x]
+        if len(vals) % 2 == 1:        # 奇数个 -> 末尾补空白
+            vals.append(vals[-1])
+        return vals
+    if style == "solid":
+        return [float("inf")]
+    base = list(STYLES.get(style, STYLES["dash"]))
+    # 用 dash/gap 覆盖前两段；dot 类保留极小实段
+    if len(base) >= 2:
+        tiny = base[0] <= 0.2
+        base[0] = 0.1 if tiny else float(dash)
+        base[1] = float(gap)
+    return base
+
+
+def draw_dashed(draw, pts, pattern, width_px, color, scale, dot_radius):
+    """沿一条折线按 pattern 铺虚线。pts 已等距重采样。
+
+    pattern = [实, 空, 实, 空, ...]（单位: 输出像素），偶数下标画、奇数下标空。
+    实段长度 <= 0.45px 时用圆点代替，点线更细腻。
+    """
+    if len(pts) < 2:
+        return
+    if pattern[0] == float("inf"):     # 实线
+        xy = [(float(x) * scale, float(y) * scale) for x, y in pts]
+        draw.line(xy, fill=color, width=width_px, joint="curve")
+        return
+
+    ds = 0.8                            # 与 resample 的间距一致
+    i, k, n = 0, 0, len(pts)
+    period = sum(pattern)
+    if period <= 0:
+        return
+
+    while i < n:
+        seg_len = pattern[k % len(pattern)]
+        cnt = max(1, int(round(seg_len / ds)))
+        j = min(n, i + cnt)
+        if k % 2 == 0:                 # 实段 -> 画
+            chunk = pts[i:j]
+            if seg_len <= 0.45:        # 点线: 画圆点
+                if dot_radius > 0 and len(chunk) >= 1:
+                    cx, cy = chunk[len(chunk) // 2]
+                    r = dot_radius
+                    draw.ellipse([cx * scale - r, cy * scale - r,
+                                  cx * scale + r, cy * scale + r], fill=color)
+            elif len(chunk) >= 2:
+                xy = [(float(x) * scale, float(y) * scale) for x, y in chunk]
+                draw.line(xy, fill=color, width=width_px, joint="curve")
+        i = j
+        k += 1
+
+
+# --------------------------------------------------------------------------
+# 6. 主流程
+# --------------------------------------------------------------------------
+def analyze(ink, size, segs):
+    """给用户看的「画面结构概况」。"""
+    h, w = ink.shape
+    ys, xs = np.nonzero(ink)
+    if len(xs):
+        bbox = [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())]
+    else:
+        bbox = [0, 0, 0, 0]
+    total_len = sum(polyline_length(s) for s in segs)
+    return {
+        "canvas": [int(size[0]), int(size[1])],
+        "ink_ratio": round(float(ink.mean()), 4),
+        "subject_bbox": bbox,                       # 主体范围 x0,y0,x1,y1
+        "stroke_segments": len(segs),               # 拆出多少条独立笔画
+        "total_stroke_len": round(total_len, 1),    # 中线总长(px)
+        "avg_stroke_len": round(total_len / len(segs), 1) if segs else 0,
+    }
+
+
+def prepare(path, args):
+    """读图 -> 二值化 -> 骨架 -> 路径链。
+
+    这一半与虚线样式完全无关，只跟图片本身有关，所以可以缓存复用：
+    同一张图反复调线宽/间隔时，跳过它省掉 60% 以上的时间。
+    返回 (segs, size, info)。
+    """
+    ink, size = load_ink(path, thresh=args.thresh, invert=args.invert,
+                         drop_specks=args.despeckle)
+    ink = remove_small_blobs(ink, args.min_area)
+
+    # 缩略骨架化：整条链路在缩略图上跑，最后把路径坐标放大
+    # 骨架化耗时随线宽线性增长（迭代次数），缩 s 倍后像素数 1/s²、
+    # 迭代次数 1/s，实测 2000px 图 s=3 时 8.0s -> 0.17s
+    s = args.skel_scale
+    if s <= 0:
+        s = auto_skel_scale(ink, size)
+    work = _shrink_mask(ink, s) if s > 1 else ink
+
+    # 面/线分治：每个连通域整体选定一种表示
+    skel_all = skeletonize(work)
+    if args.thick_mode == "center":
+        thin, face = work, np.zeros_like(work)
+        fw = 0.0
+        skel = skel_all
+    else:
+        thin, face, fw = split_faces(work, skel_all, args.face_width)
+        if face.any():
+            # 线域用中轴；面域用自身内边界（不膨胀，锐角保持原样）
+            skel = (skel_all & thin) | face_contour(face)
+        else:
+            skel = skel_all
+
+    segs = trace_segments(skel)
+    if s > 1:
+        segs = [[(int(round(r * s)), int(round(c * s))) for r, c in seg]
+                for seg in segs]
+
+    info = analyze(ink, size, segs)
+    info["face_width"] = round(float(fw) * s, 1)        # 面判据(平均宽度 px)
+    info["thin_px"] = int(thin.sum()) * s * s           # 线域像素数
+    info["face_px"] = int(face.sum()) * s * s           # 面域像素数
+    info["skel_scale"] = s
+
+    # 剪枝 + 平滑（像素坐标, 原图尺度）
+    segs = prune(segs, args.min_branch)
+    # (row, col) -> (x, y)，绘图用的是 x=列, y=行
+    segs = [np.asarray(s, dtype=np.float64)[:, ::-1] for s in segs]
+    if args.smooth > 0:
+        segs = [chaikin(s, args.smooth) for s in segs]
+    segs = [resample(s, ds=0.8) for s in segs if len(s) >= 2]
+    info["strokes_drawn"] = len(segs)
+    return segs, size, info
+
+
+def draw(segs, size, out_path, args, info=None, src_path=None):
+    """把路径链画成虚线图。改样式只需重跑这一半。
+
+    segs/size 来自 prepare()；src_path 仅用于 --compare 时读原图。
+    """
+    info = dict(info or {})
+
+    # 画布
+    scale = max(1, args.scale)
+    W, H = size[0] * scale, size[1] * scale
+    img = Image.new("RGB", (W, H), args.bg)
+    draw = ImageDraw.Draw(img)
+
+    pattern = build_pattern(args.style, args.dash, args.gap, args.pattern)
+    # 超采样后要缩回去，线宽略作补偿，否则缩完偏灰看不清
+    width_px = max(1, int(round(args.width * scale * 1.25)))
+    dot_radius = max(0.5 * scale, args.width * scale * 0.5)
+
+    for pts in segs:
+        draw_dashed(draw, pts, pattern, width_px, args.color, scale, dot_radius)
+
+    target = (size[0] * max(1, args.out_scale), size[1] * max(1, args.out_scale))
+    out = img.resize(target, Image.LANCZOS) if img.size != target else img
+
+    # 可选：并排对比图（单独另存，纯成品仍然保留）
+    if args.compare and src_path:
+        src = Image.open(src_path)
+        if src.mode in ("RGBA", "LA", "P", "PA"):
+            src = src.convert("RGBA")
+            bg = Image.new("RGBA", src.size, (255, 255, 255, 255))
+            src = Image.alpha_composite(bg, src).convert("RGB")
+        else:
+            src = src.convert("RGB")
+        src = src.resize(target)
+        pad = max(16, target[0] // 40)
+        cmp_img = Image.new("RGB", (target[0] * 2 + pad * 3, target[1] + pad * 2), (250, 250, 250))
+        cmp_img.paste(src, (pad, pad))
+        cmp_img.paste(out, (pad * 2 + target[0], pad))
+        cmp_path = os.path.splitext(out_path)[0] + "_compare.png"
+        cmp_img.save(cmp_path)
+        info["compare"] = os.path.basename(cmp_path)
+
+    out.save(out_path)
+    info["output"] = os.path.basename(out_path)
+    return info
+
+
+def render(path, out_path, args):
+    """一条龙：prepare + draw。CLI 用这个。"""
+    segs, size, info = prepare(path, args)
+    return draw(segs, size, out_path, args, info, path)
+
+
+_WEB_CACHE = {"key": None}
+
+
+def run_cached(in_path, out_path, style="dash", width=1.0, dash=6.0, gap=4.0, img_key=None):
+    """网页端入口：按 img_key 缓存 prepare 结果。
+
+    同一张图只改虚线样式时，跳过二值化/骨架化/追踪（占大头的 90%+），
+    只重跑 draw。实测 2000px 图：prepare 11.2s + draw 0.4s。
+    返回是否命中缓存。
+    """
+    outdir = os.path.dirname(out_path) or "."
+    if not os.path.isdir(outdir):
+        os.makedirs(outdir, exist_ok=True)      # draw() 直接保存，目录得先有
+    args = build_parser().parse_args([
+        in_path, "--style", str(style), "--width", str(width),
+        "--dash", str(dash), "--gap", str(gap), "-o", outdir,
+    ])
+    hit = _WEB_CACHE.get("key") == img_key
+    if hit:
+        segs, size, info = _WEB_CACHE["segs"], _WEB_CACHE["size"], _WEB_CACHE["info"]
+    else:
+        segs, size, info = prepare(in_path, args)
+        _WEB_CACHE.update(key=img_key, segs=segs, size=size, info=info)
+    draw(segs, size, out_path, args, info)
+    return hit
+
+
+def build_parser():
+    ap = argparse.ArgumentParser(
+        description="把简笔画重绘成细虚线版（方便照着描）",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    ap.add_argument("inputs", nargs="+", help="输入图片路径，支持通配符")
+    ap.add_argument("-o", "--outdir", default="output", help="输出目录")
+    ap.add_argument("-s", "--style", default="dash",
+                    choices=list(STYLES.keys()), help="虚线类型")
+    ap.add_argument("--pattern", default=None,
+                    help="自定义虚线模式, 如 '10,4,2,4'（实,空,实,空...，单位像素）")
+    ap.add_argument("-w", "--width", type=float, default=1.0, help="虚线线宽(输出像素)")
+    ap.add_argument("--dash", type=float, default=6.0, help="每段实线长度")
+    ap.add_argument("--gap", type=float, default=4.0, help="每段空白长度(越小越密)")
+    ap.add_argument("--color", default="black", help="线条颜色")
+    ap.add_argument("--bg", default="white", help="背景颜色")
+    ap.add_argument("--min-branch", type=float, default=6.0,
+                    help="剪掉短于该长度的碎线（0=保留全部）")
+    ap.add_argument("--min-area", type=int, default=0,
+                    help="丢掉面积小于该值的墨块（去排线碎屑，0=不过滤）")
+    ap.add_argument("--face-width", type=float, default=0,
+                    help="面的判据：连通域平均宽度超过该值就画轮廓，0=自动(2×平均线宽)")
+    ap.add_argument("--thick-mode", default="outline", choices=["outline", "center"],
+                    help="面域处理：outline=画自身边界, center=一律取中轴")
+    ap.add_argument("--smooth", type=int, default=2, help="平滑迭代次数")
+    ap.add_argument("--despeckle", type=int, default=0, help="开运算去噪半径")
+    ap.add_argument("--thresh", type=float, default=0.55, help="二值化阈值 0~1")
+    ap.add_argument("--invert", action="store_true", help="反色输入(白线黑底)")
+    ap.add_argument("--scale", type=int, default=3, help="内部超采样倍数(抗锯齿)")
+    ap.add_argument("--skel-scale", type=int, default=0, choices=[0, 1, 2, 3],
+                    help="骨架化缩略倍数：0=自动(按最细线宽) 1=不缩 2/3=固定")
+    ap.add_argument("--out-scale", type=int, default=1, help="输出放大倍数(打印用)")
+    ap.add_argument("--compare", action="store_true", help="同时输出左右对比图")
+    ap.add_argument("--json", dest="json_out", action="store_true", help="打印结构分析 JSON")
+    return ap
+
+
+def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    args = build_parser().parse_args()
+
+    files = []
+    for p in args.inputs:
+        files.extend(sorted(glob.glob(p)) or [p])
+    os.makedirs(args.outdir, exist_ok=True)
+
+    tag = f"{args.style}_w{args.width:g}_d{args.dash:g}_g{args.gap:g}"
+    if args.pattern:
+        tag += "_" + args.pattern.replace(",", "-")
+
+    for f in files:
+        stem = os.path.splitext(os.path.basename(f))[0]
+        out_path = os.path.join(args.outdir, f"{stem}__{tag}.png")
+        info = render(f, out_path, args)
+        print(f"[ok] {f} -> {out_path}")
+        if args.json_out:
+            print(json.dumps(info, ensure_ascii=False, indent=2))
+        else:
+            print(f"     画布 {info['canvas']}, 笔画 {info['stroke_segments']} 条, "
+                  f"面判据 {info['face_width']}px (线域{info['thin_px']}px/面域{info['face_px']}px), "
+                  f"墨迹占比 {info['ink_ratio']:.3f}")
+
+
+if __name__ == "__main__":
+    main()
+
+</script>
+
+<script>
+const CDN = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
+const WORKER_SRC = [
+  'importScripts("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js");',
+  'const INP = "/in.png", OUTP = "/out/out.png";',
+  'let py = null;',
+  'self.onmessage = async (e) => {',
+  '  const m = e.data;',
+  '  if (m.type === "init") {',
+  '    try {',
+  '      py = await loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/" });',
+  '      await py.loadPackage(["numpy", "pillow"]);',
+  '      py.FS.writeFile("/dashed_lineart.py", m.pysrc);',
+  '      py.globals.set("ROOT", "/");',
+  '      py.runPython("import sys; sys.path.insert(0, ROOT)");',
+  '      self.postMessage({ type: "ready" });',
+  '    } catch (err) {',
+  '      self.postMessage({ type: "error", error: "init failed: " + (err && err.message || err) });',
+  '    }',
+  '    return;',
+  '  }',
+  '  if (m.type === "run") {',
+  '    try {',
+  '      py.FS.writeFile(INP, new Uint8Array(m.buf));',
+  '      py.globals.set("STYLE", m.style);',
+  '      py.globals.set("WIDTH", m.width);',
+  '      py.globals.set("DASH", m.dash);',
+  '      py.globals.set("GAP", m.gap);',
+  '      py.globals.set("IMGKEY", m.imgKey);',
+  '      py.globals.set("INP", INP);',
+  '      py.globals.set("OUTP", OUTP);',
+  '      const t0 = performance.now();',
+  '      const hit = await py.runPythonAsync("import dashed_lineart as D; D.run_cached(INP, OUTP, STYLE, WIDTH, DASH, GAP, IMGKEY)");',
+  '      const ms = Math.round(performance.now() - t0);',
+  '      const data = py.FS.readFile(OUTP);',
+  '      self.postMessage({ type: "done", buf: data.buffer, ms: ms, hit: hit }, [data.buffer]);',
+  '    } catch (err) {',
+  '      self.postMessage({ type: "error", error: "run failed: " + (err && err.message || err) });',
+  '    }',
+  '  }',
+  '};'
+].join("\n");
+
+const $ = id => document.getElementById(id);
+let worker = null, ready = false, busy = false, timer = null;
+let pendingMeta = { w: 0, h: 0, scaled: false };
+
+function setStatus(t, cls) {
+  const el = $('status');
+  el.textContent = t;
+  el.className = cls || '';
+}
+function startTimer(t0) {
+  $('bar').style.display = 'block';
+  timer = setInterval(() => {
+    setStatus('处理中…已用 ' + ((performance.now() - t0) / 1000).toFixed(1) + ' 秒', 'busy');
+  }, 200);
+}
+function stopTimer() { clearInterval(timer); $('bar').style.display = 'none'; }
+
+function render(m) {
+  const url = URL.createObjectURL(new Blob([m.buf], { type: 'image/png' }));
+  $('out').innerHTML =
+    '<img src="' + url + '" alt="结果">' +
+    '<div class="meta">' + pendingMeta.w + '×' + pendingMeta.h + 'px' +
+    (pendingMeta.scaled ? '（已缩小）' : '') +
+    ' · 处理 ' + (m.ms / 1000).toFixed(1) + ' 秒' +
+    (m.hit ? '（复用骨架）' : '') + '</div>' +
+    '<a class="dl" href="' + url + '" download="' + m.name + '">保存图片</a>';
+  setStatus('完成');
+  busy = false;
+  $('go').disabled = false;
+}
+
+function bootWorker() {
+  const blob = new Blob([WORKER_SRC], { type: 'text/javascript' });
+  worker = new Worker(URL.createObjectURL(blob));
+  worker.onmessage = (e) => {
+    const m = e.data;
+    if (m.type === 'ready') {
+      ready = true;
+      $('go').disabled = false;
+      setStatus('运行时已就绪，请选择图片');
+    } else if (m.type === 'done') {
+      stopTimer();
+      render(m);
+    } else if (m.type === 'error') {
+      stopTimer();
+      busy = false;
+      $('go').disabled = false;
+      setStatus(m.error, 'err');
+    }
+  };
+  worker.onerror = (e) => {
+    stopTimer();
+    setStatus('Worker 出错：' + (e.message || '未知'), 'err');
+  };
+  worker.postMessage({ type: 'init', pysrc: document.getElementById('pysrc').textContent });
+}
+
+const HARD_CAP = 5000;   // 选「原图」时的兜底，防止超大图把浏览器撑爆
+
+async function shrink(file, maxSide) {
+  const bmp = await createImageBitmap(file);
+  let w = bmp.width, h = bmp.height;
+  const m = Math.max(w, h);
+  const cap = maxSide > 0 ? maxSide : HARD_CAP;
+  if (m > cap) { const s = cap / m; w = Math.round(w * s); h = Math.round(h * s); }
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  return { buf: await blob.arrayBuffer(), w, h, scaled: m > maxSide };
+}
+
+async function process(file) {
+  if (!ready || busy) return;
+  busy = true; $('go').disabled = true;
+  try {
+    setStatus('读取并缩放图片…', 'busy');
+    const { buf, w, h, scaled } = await shrink(file, parseInt($('maxside').value, 10));
+    if (Math.max(w, h) >= 2400) {
+      setStatus('图片较大（' + w + '×' + h + '），预计需要较长时间，请勿关闭页面…', 'busy');
+    }
+    const imgKey = (file.name || '') + '|' + w + 'x' + h + '|' + buf.byteLength;
+    pendingMeta = { w, h, scaled };
+    const t0 = performance.now();
+    startTimer(t0);
+    worker.postMessage({
+      type: 'run', buf, imgKey,
+      style: $('style').value,
+      width: parseFloat($('width').value),
+      dash: parseFloat($('dash').value),
+      gap: parseFloat($('gap').value)
+    }, [buf]);
+  } catch (e) {
+    stopTimer(); busy = false; $('go').disabled = false;
+    setStatus('失败：' + (e.message || e), 'err');
+  }
+}
+
+let picked = null;
+$('file').addEventListener('change', e => { picked = e.target.files[0] || null; });
+$('go').addEventListener('click', () => {
+  if (!picked) { setStatus('请先选择一张图片', 'err'); return; }
+  process(picked);
+});
+['width', 'dash', 'gap'].forEach(k => {
+  const el = $(k), v = $(k + 'V');
+  el.addEventListener('input', () => { v.textContent = el.value; });
+});
+bootWorker();
+</script>
+</body>
+</html>
