@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能二维码生成器 | QR Code Generator</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        :root {
+            --primary-color: #3498db;
+            --primary-dark: #2980b9;
+            --secondary-color: #2c3e50;
+            --success-color: #2ecc71;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --light-color: #f9f9f9;
+            --dark-color: #2c3e50;
+            --gray-color: #95a5a6;
+            --border-radius: 12px;
+            --box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            --transition: all 0.3s ease;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--dark-color);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+        
+        .logo-icon {
+            background-color: var(--primary-color);
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            color: var(--secondary-color);
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: var(--gray-color);
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .control-panel, .preview-panel {
+            background-color: white;
+            border-radius: var(--border-radius);
+            padding: 30px;
+            box-shadow: var(--box-shadow);
+        }
+        
+        .panel-title {
+            font-size: 1.5rem;
+            color: var(--secondary-color);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .panel-title i {
+            color: var(--primary-color);
+        }
+        
+        .input-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--secondary-color);
+        }
+        
+        .input-with-icon {
+            position: relative;
+        }
+        
+        .input-with-icon i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gray-color);
+        }
+        
+        .content-input {
+            width: 100%;
+            padding: 15px 15px 15px 45px;
+            border: 2px solid #e0e0e0;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+        
+        .content-input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        
+        textarea.content-input {
+            min-height: 120px;
+            resize: vertical;
+            font-family: monospace;
+        }
+        
+        .input-hint {
+            font-size: 0.85rem;
+            color: var(--gray-color);
+            margin-top: 5px;
+        }
+        
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .slider-container input[type="range"] {
+            flex-grow: 1;
+        }
+        
+        .slider-value {
+            min-width: 40px;
+            text-align: center;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        input[type="range"] {
+            -webkit-appearance: none;
+            height: 8px;
+            border-radius: 4px;
+            background: #e0e0e0;
+            outline: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            cursor: pointer;
+        }
+        
+        .radio-group, .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        
+        .radio-label, .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 8px 12px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            transition: var(--transition);
+        }
+        
+        .radio-label:hover, .checkbox-label:hover {
+            background-color: #e9ecef;
+        }
+        
+        .radio-label.selected, .checkbox-label.selected {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .color-picker-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .color-preview {
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            border: 2px solid #ddd;
+        }
+        
+        input[type="color"] {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: transparent;
+        }
+        
+        .scenario-presets {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 12px;
+            margin-top: 10px;
+        }
+        
+        .scenario-preset {
+            padding: 12px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 2px solid transparent;
+        }
+        
+        .scenario-preset:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .scenario-preset.selected {
+            border-color: var(--primary-color);
+            background-color: #e3f2fd;
+        }
+        
+        .scenario-preset i {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+            margin-bottom: 8px;
+        }
+        
+        .preview-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 300px;
+            border: 2px dashed #ddd;
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin-bottom: 25px;
+            background-color: #fafafa;
+        }
+        
+        #qrcode {
+            padding: 20px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+            transition: var(--transition);
+        }
+        
+        .qrcode-placeholder {
+            text-align: center;
+            color: var(--gray-color);
+        }
+        
+        .qrcode-placeholder i {
+            font-size: 4rem;
+            margin-bottom: 15px;
+            color: #ddd;
+        }
+        
+        .qrcode-info {
+            margin-top: 20px;
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 10px rgba(52, 152, 219, 0.3);
+        }
+        
+        .btn-secondary {
+            background-color: #f0f0f0;
+            color: var(--dark-color);
+        }
+        
+        .btn-secondary:hover {
+            background-color: #e0e0e0;
+        }
+        
+        .btn-success {
+            background-color: var(--success-color);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background-color: #27ae60;
+        }
+        
+        .btn-full {
+            width: 100%;
+        }
+        
+        .smart-optimization {
+            background-color: #e8f4fc;
+            border-left: 4px solid var(--primary-color);
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+            margin-top: 20px;
+        }
+        
+        .optimization-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        
+        .optimization-item i {
+            color: var(--primary-color);
+        }
+        
+        .history-section {
+            margin-top: 30px;
+        }
+        
+        .history-cards {
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+            padding: 10px 0;
+        }
+        
+        .history-card {
+            min-width: 120px;
+            padding: 15px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .history-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .history-card img {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 10px;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            color: var(--gray-color);
+            font-size: 0.9rem;
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .control-panel, .preview-panel {
+                padding: 20px;
+            }
+            
+            .scenario-presets {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+        }
+        
+        /* 动画效果 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease forwards;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-qrcode"></i>
+                </div>
+                <h1>智能二维码生成器</h1>
+            </div>
+            <p class="subtitle">输入URL、文本或联系方式，快速生成个性化二维码。支持智能优化、多场景模板和高级自定义选项。</p>
+        </header>
+        
+        <main>
+            <div class="main-content">
+                <!-- 控制面板 -->
+                <div class="control-panel">
+                    <h2 class="panel-title"><i class="fas fa-sliders-h"></i> 参数设置</h2>
+                    
+                    <!-- 内容输入 -->
+                    <div class="input-group">
+                        <label for="content-input">二维码内容</label>
+                        <div class="input-with-icon">
+                            <i class="fas fa-font"></i>
+                            <textarea id="content-input" class="content-input" placeholder="输入URL、文本或联系方式...">https://example.com</textarea>
+                        </div>
+                        <div class="input-hint">提示：输入内容越多，二维码复杂度越高，建议使用更高的纠错等级。</div>
+                    </div>
+                    
+                    <!-- 场景预设 -->
+                    <div class="input-group">
+                        <label>场景预设</label>
+                        <div class="scenario-presets">
+                            <div class="scenario-preset" data-preset="website">
+                                <i class="fas fa-globe"></i>
+                                <div>网站链接</div>
+                            </div>
+                            <div class="scenario-preset" data-preset="wifi">
+                                <i class="fas fa-wifi"></i>
+                                <div>WiFi连接</div>
+                            </div>
+                            <div class="scenario-preset" data-preset="contact">
+                                <i class="fas fa-address-card"></i>
+                                <div>联系方式</div>
+                            </div>
+                            <div class="scenario-preset" data-preset="text">
+                                <i class="fas fa-font"></i>
+                                <div>纯文本</div>
+                            </div>
+                            <div class="scenario-preset selected" data-preset="custom">
+                                <i class="fas fa-cog"></i>
+                                <div>自定义</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 纠错等级 -->
+                    <div class="input-group">
+                        <label>纠错等级</label>
+                        <div class="radio-group" id="error-correction-group">
+                            <div class="radio-label selected" data-value="L">
+                                <i class="fas fa-shield-alt"></i>
+                                <span>L (低)</span>
+                                <div class="input-hint">7% 容错</div>
+                            </div>
+                            <div class="radio-label" data-value="M">
+                                <i class="fas fa-shield-alt"></i>
+                                <span>M (中)</span>
+                                <div class="input-hint">15% 容错</div>
+                            </div>
+                            <div class="radio-label" data-value="Q">
+                                <i class="fas fa-shield-alt"></i>
+                                <span>Q (高)</span>
+                                <div class="input-hint">25% 容错</div>
+                            </div>
+                            <div class="radio-label" data-value="H">
+                                <i class="fas fa-shield-alt"></i>
+                                <span>H (最高)</span>
+                                <div class="input-hint">30% 容错</div>
+                            </div>
+                        </div>
+                        <div class="input-hint">容错率越高，二维码受损后仍可被识别的可能性越大。</div>
+                    </div>
+                    
+                    <!-- 尺寸控制 -->
+                    <div class="input-group">
+                        <label for="size-slider">二维码尺寸</label>
+                        <div class="slider-container">
+                            <input type="range" id="size-slider" min="100" max="500" value="250" step="10">
+                            <span class="slider-value" id="size-value">250px</span>
+                        </div>
+                        <div class="input-hint">尺寸越大，二维码细节越清晰，适合打印使用。</div>
+                    </div>
+                    
+                    <!-- 边距控制 -->
+                    <div class="input-group">
+                        <label for="margin-slider">边距大小</label>
+                        <div class="slider-container">
+                            <input type="range" id="margin-slider" min="0" max="20" value="4" step="1">
+                            <span class="slider-value" id="margin-value">4px</span>
+                        </div>
+                        <div class="input-hint">边距越大，二维码在扫描时越容易识别。</div>
+                    </div>
+                    
+                    <!-- 颜色选择 -->
+                    <div class="input-group">
+                        <label>颜色设置</label>
+                        <div style="display: flex; gap: 30px; margin-top: 10px;">
+                            <div>
+                                <div style="margin-bottom: 8px;">前景色</div>
+                                <div class="color-picker-container">
+                                    <div class="color-preview" id="foreground-preview" style="background-color: #000000;"></div>
+                                    <input type="color" id="foreground-color" value="#000000">
+                                </div>
+                            </div>
+                            <div>
+                                <div style="margin-bottom: 8px;">背景色</div>
+                                <div class="color-picker-container">
+                                    <div class="color-preview" id="background-preview" style="background-color: #ffffff;"></div>
+                                    <input type="color" id="background-color" value="#ffffff">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 智能优化提示 -->
+                    <div class="smart-optimization" id="optimization-hint">
+                        <div class="optimization-item">
+                            <i class="fas fa-lightbulb"></i>
+                            <span>智能优化已启用：系统将根据内容长度自动推荐最佳纠错等级。</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 预览面板 -->
+                <div class="preview-panel">
+                    <h2 class="panel-title"><i class="fas fa-eye"></i> 预览与下载</h2>
+                    
+                    <div class="preview-container">
+                        <div id="qrcode"></div>
+                        <div class="qrcode-placeholder" id="qrcode-placeholder">
+                            <i class="fas fa-qrcode"></i>
+                            <p>输入内容生成二维码</p>
+                        </div>
+                    </div>
+                    
+                    <div class="qrcode-info" id="qrcode-info" style="display: none;">
+                        <div class="info-item">
+                            <span>内容长度:</span>
+                            <span id="content-length">0 字符</span>
+                        </div>
+                        <div class="info-item">
+                            <span>纠错等级:</span>
+                            <span id="current-ecl">L (7% 容错)</span>
+                        </div>
+                        <div class="info-item">
+                            <span>推荐使用场景:</span>
+                            <span id="recommended-use">网页/屏幕显示</span>
+                        </div>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="btn btn-primary btn-full" id="generate-btn">
+                            <i class="fas fa-sync-alt"></i> 生成二维码
+                        </button>
+                        <button class="btn btn-success" id="download-png">
+                            <i class="fas fa-download"></i> 下载PNG
+                        </button>
+                        <button class="btn btn-secondary" id="download-svg">
+                            <i class="fas fa-download"></i> 下载SVG
+                        </button>
+                        <button class="btn btn-secondary" id="copy-clipboard">
+                            <i class="far fa-copy"></i> 复制图片
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 历史记录 -->
+            <div class="history-section" id="history-section" style="display: none;">
+                <h2 class="panel-title"><i class="fas fa-history"></i> 最近生成的二维码</h2>
+                <div class="history-cards" id="history-cards">
+                    <!-- 历史记录会动态添加到这里 -->
+                </div>
+            </div>
+        </main>
+        
+        <footer>
+            <p>© <span id="yearSpan">2026</span> 智能二维码生成器 | 基于 QRCode.js 构建 | 本工具完全在浏览器端运行，不上传任何数据</p>
+        </footer>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 获取DOM元素
+            const contentInput = document.getElementById('content-input');
+            const sizeSlider = document.getElementById('size-slider');
+            const sizeValue = document.getElementById('size-value');
+            const marginSlider = document.getElementById('margin-slider');
+            const marginValue = document.getElementById('margin-value');
+            const foregroundColor = document.getElementById('foreground-color');
+            const backgroundColor = document.getElementById('background-color');
+            const foregroundPreview = document.getElementById('foreground-preview');
+            const backgroundPreview = document.getElementById('background-preview');
+            const generateBtn = document.getElementById('generate-btn');
+            const downloadPngBtn = document.getElementById('download-png');
+            const downloadSvgBtn = document.getElementById('download-svg');
+            const copyClipboardBtn = document.getElementById('copy-clipboard');
+            const qrcodeElement = document.getElementById('qrcode');
+            const qrcodePlaceholder = document.getElementById('qrcode-placeholder');
+            const qrcodeInfo = document.getElementById('qrcode-info');
+            const contentLength = document.getElementById('content-length');
+            const currentEcl = document.getElementById('current-ecl');
+            const recommendedUse = document.getElementById('recommended-use');
+            const optimizationHint = document.getElementById('optimization-hint');
+            const scenarioPresets = document.querySelectorAll('.scenario-preset');
+            const errorCorrectionLabels = document.querySelectorAll('.radio-label');
+            const historySection = document.getElementById('history-section');
+            const historyCards = document.getElementById('history-cards');
+            
+            // 当前配置
+            let currentConfig = {
+                text: 'https://example.com',
+                width: 250,
+                height: 250,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.L,
+                margin: 4
+            };
+            
+            // 历史记录
+            let history = JSON.parse(localStorage.getItem('qrcodeHistory')) || [];
+            
+            // 显示历史记录
+            if (history.length > 0) {
+                historySection.style.display = 'block';
+                renderHistory();
+            }
+            
+            // 初始化事件监听
+            initEventListeners();
+            
+            // 生成初始二维码
+            generateQRCode();
+            
+            function initEventListeners() {
+                // 内容输入事件
+                contentInput.addEventListener('input', function() {
+                    updateOptimizationHint();
+                    // 自动调整纠错等级
+                    autoAdjustErrorCorrection();
+                });
+                
+                // 尺寸滑块事件
+                sizeSlider.addEventListener('input', function() {
+                    sizeValue.textContent = `${this.value}px`;
+                    currentConfig.width = parseInt(this.value);
+                    currentConfig.height = parseInt(this.value);
+                });
+                
+                // 边距滑块事件
+                marginSlider.addEventListener('input', function() {
+                    marginValue.textContent = `${this.value}px`;
+                    currentConfig.margin = parseInt(this.value);
+                });
+                
+                // 颜色选择事件
+                foregroundColor.addEventListener('input', function() {
+                    currentConfig.colorDark = this.value;
+                    foregroundPreview.style.backgroundColor = this.value;
+                });
+                
+                backgroundColor.addEventListener('input', function() {
+                    currentConfig.colorLight = this.value;
+                    backgroundPreview.style.backgroundColor = this.value;
+                });
+                
+                // 生成按钮事件
+                generateBtn.addEventListener('click', generateQRCode);
+                
+                // 下载按钮事件
+                downloadPngBtn.addEventListener('click', downloadPNG);
+                downloadSvgBtn.addEventListener('click', downloadSVG);
+                copyClipboardBtn.addEventListener('click', copyToClipboard);
+                
+                // 场景预设事件
+                scenarioPresets.forEach(preset => {
+                    preset.addEventListener('click', function() {
+                        // 移除所有选中状态
+                        scenarioPresets.forEach(p => p.classList.remove('selected'));
+                        // 添加当前选中状态
+                        this.classList.add('selected');
+                        
+                        applyScenarioPreset(this.dataset.preset);
+                    });
+                });
+                
+                // 纠错等级选择事件
+                errorCorrectionLabels.forEach(label => {
+                    label.addEventListener('click', function() {
+                        // 移除所有选中状态
+                        errorCorrectionLabels.forEach(l => l.classList.remove('selected'));
+                        // 添加当前选中状态
+                        this.classList.add('selected');
+                        
+                        const level = this.dataset.value;
+                        currentConfig.correctLevel = QRCode.CorrectLevel[level];
+                        currentEcl.textContent = getErrorCorrectionText(level);
+                    });
+                });
+                
+                // 优化智能提示
+                updateOptimizationHint();
+            }
+            
+            function applyScenarioPreset(presetType) {
+                let text = '';
+                
+                switch(presetType) {
+                    case 'website':
+                        text = 'https://example.com';
+                        currentConfig.correctLevel = QRCode.CorrectLevel.M;
+                        updateErrorCorrectionUI('M');
+                        break;
+                    case 'wifi':
+                        text = 'WIFI:T:WPA;S:MyNetwork;P:MyPassword;;';
+                        currentConfig.correctLevel = QRCode.CorrectLevel.H;
+                        updateErrorCorrectionUI('H');
+                        break;
+                    case 'contact':
+                        text = 'BEGIN:VCARD\nVERSION:3.0\nFN:张三\nTEL:+8613800138000\nEMAIL:zhangsan@example.com\nEND:VCARD';
+                        currentConfig.correctLevel = QRCode.CorrectLevel.Q;
+                        updateErrorCorrectionUI('Q');
+                        break;
+                    case 'text':
+                        text = '这是一段示例文本，您可以替换为任何内容。';
+                        currentConfig.correctLevel = QRCode.CorrectLevel.L;
+                        updateErrorCorrectionUI('L');
+                        break;
+                    case 'custom':
+                    default:
+                        return; // 自定义场景不做预设
+                }
+                
+                contentInput.value = text;
+                updateOptimizationHint();
+            }
+            
+            function updateErrorCorrectionUI(level) {
+                // 移除所有选中状态
+                errorCorrectionLabels.forEach(l => l.classList.remove('selected'));
+                // 添加当前选中状态
+                document.querySelector(`.radio-label[data-value="${level}"]`).classList.add('selected');
+                currentEcl.textContent = getErrorCorrectionText(level);
+            }
+            
+            function getErrorCorrectionText(level) {
+                const levels = {
+                    'L': 'L (7% 容错)',
+                    'M': 'M (15% 容错)',
+                    'Q': 'Q (25% 容错)',
+                    'H': 'H (30% 容错)'
+                };
+                return levels[level] || levels['L'];
+            }
+            
+            function autoAdjustErrorCorrection() {
+                const text = contentInput.value;
+                if (text.length === 0) return;
+                
+                let recommendedLevel = 'L';
+                
+                if (text.length > 300) {
+                    recommendedLevel = 'H';
+                } else if (text.length > 150) {
+                    recommendedLevel = 'Q';
+                } else if (text.length > 50) {
+                    recommendedLevel = 'M';
+                }
+                
+                // 如果当前等级低于推荐等级，则自动调整
+                const currentLevel = getCurrentErrorCorrectionLevel();
+                const levelOrder = { 'L': 0, 'M': 1, 'Q': 2, 'H': 3 };
+                
+                if (levelOrder[currentLevel] < levelOrder[recommendedLevel]) {
+                    updateErrorCorrectionUI(recommendedLevel);
+                    currentConfig.correctLevel = QRCode.CorrectLevel[recommendedLevel];
+                    
+                    // 显示优化提示
+                    optimizationHint.innerHTML = `
+                        <div class="optimization-item">
+                            <i class="fas fa-robot"></i>
+                            <span>智能优化：检测到内容较长(${text.length}字符)，已自动调整纠错等级为${recommendedLevel}以提高容错率。</span>
+                        </div>
+                    `;
+                }
+            }
+            
+            function getCurrentErrorCorrectionLevel() {
+                const selectedLabel = document.querySelector('.radio-label.selected');
+                return selectedLabel ? selectedLabel.dataset.value : 'L';
+            }
+            
+            function updateOptimizationHint() {
+                const text = contentInput.value;
+                const length = text.length;
+                
+                let hint = '';
+                if (length === 0) {
+                    hint = '请输入内容以生成二维码';
+                } else if (length > 300) {
+                    hint = '内容较长，建议使用最高纠错等级(H)以确保二维码可读性';
+                } else if (length > 150) {
+                    hint = '内容适中，建议使用高纠错等级(Q)以获得更好的容错性';
+                } else if (length > 50) {
+                    hint = '内容较短，建议使用中纠错等级(M)以平衡效率与容错';
+                } else {
+                    hint = '内容较短，可使用低纠错等级(L)以生成更简洁的二维码';
+                }
+                
+                optimizationHint.innerHTML = `
+                    <div class="optimization-item">
+                        <i class="fas fa-lightbulb"></i>
+                        <span>${hint}</span>
+                    </div>
+                `;
+                
+                // 更新内容长度显示
+                contentLength.textContent = `${length} 字符`;
+                
+                // 更新推荐使用场景
+                if (text.startsWith('http')) {
+                    recommendedUse.textContent = '网站链接';
+                } else if (text.startsWith('WIFI:')) {
+                    recommendedUse.textContent = 'WiFi连接';
+                } else if (text.includes('BEGIN:VCARD')) {
+                    recommendedUse.textContent = '电子名片';
+                } else if (length > 100) {
+                    recommendedUse.textContent = '长文本/文档';
+                } else {
+                    recommendedUse.textContent = '通用文本/信息';
+                }
+            }
+            
+            function generateQRCode() {
+                const text = contentInput.value.trim();
+                if (!text) {
+                    alert('请输入要生成二维码的内容');
+                    return;
+                }
+                
+                currentConfig.text = text;
+                
+                // 清空之前的二维码
+                qrcodeElement.innerHTML = '';
+                qrcodePlaceholder.style.display = 'none';
+                qrcodeInfo.style.display = 'block';
+                
+                // 生成新的二维码
+                try {
+                    new QRCode(qrcodeElement, {
+                        text: text,
+                        width: currentConfig.width,
+                        height: currentConfig.height,
+                        colorDark: currentConfig.colorDark,
+                        colorLight: currentConfig.colorLight,
+                        correctLevel: currentConfig.correctLevel,
+                        margin: currentConfig.margin
+                    });
+                    
+                    // 添加动画效果
+                    qrcodeElement.classList.add('fade-in');
+                    
+                    // 保存到历史记录
+                    saveToHistory(text);
+                    
+                } catch (error) {
+                    console.error('生成二维码时出错:', error);
+                    alert('生成二维码时出错，请检查输入内容');
+                }
+            }
+            
+            function saveToHistory(text) {
+                const timestamp = new Date().toLocaleString();
+                const config = { ...currentConfig, text, timestamp };
+                
+                // 添加到历史记录
+                history.unshift(config);
+                
+                // 限制历史记录数量
+                if (history.length > 10) {
+                    history = history.slice(0, 10);
+                }
+                
+                // 保存到本地存储
+                localStorage.setItem('qrcodeHistory', JSON.stringify(history));
+                
+                // 更新历史记录显示
+                historySection.style.display = 'block';
+                renderHistory();
+            }
+            
+            function renderHistory() {
+                historyCards.innerHTML = '';
+                
+                history.forEach((item, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'history-card fade-in';
+                    card.style.animationDelay = `${index * 0.1}s`;
+                    
+                    
+                    const previewText = item.text.length > 20 
+                        ? item.text.substring(0, 20) + '...' 
+                        : item.text;
+                    
+                    card.innerHTML = `
+                        <div style="font-size: 0.8rem; color: #666; margin-top: 5px;">${previewText}</div>
+                        <div style="font-size: 0.7rem; color: #999; margin-top: 5px;">${item.timestamp.split(' ')[0]}</div>
+                    `;
+                    
+                    card.addEventListener('click', () => {
+                        // 加载历史记录
+                        contentInput.value = item.text;
+                        currentConfig.colorDark = item.colorDark;
+                        currentConfig.colorLight = item.colorLight;
+                        currentConfig.correctLevel = item.correctLevel;
+                        currentConfig.margin = item.margin;
+                        
+                        // 更新UI
+                        foregroundColor.value = item.colorDark;
+                        backgroundColor.value = item.colorLight;
+                        foregroundPreview.style.backgroundColor = item.colorDark;
+                        backgroundPreview.style.backgroundColor = item.colorLight;
+                        sizeSlider.value = item.width;
+                        sizeValue.textContent = `${item.width}px`;
+                        marginSlider.value = item.margin;
+                        marginValue.textContent = `${item.margin}px`;
+                        
+                        // 更新纠错等级UI
+                        let levelChar = 'L';
+                        if (item.correctLevel === QRCode.CorrectLevel.M) levelChar = 'M';
+                        else if (item.correctLevel === QRCode.CorrectLevel.Q) levelChar = 'Q';
+                        else if (item.correctLevel === QRCode.CorrectLevel.H) levelChar = 'H';
+                        
+                        updateErrorCorrectionUI(levelChar);
+                        updateOptimizationHint();
+                        
+                        // 设置为自定义场景
+                        scenarioPresets.forEach(p => p.classList.remove('selected'));
+                        document.querySelector('.scenario-preset[data-preset="custom"]').classList.add('selected');
+                        
+                        // 生成二维码
+                        generateQRCode();
+                    });
+                    
+                    historyCards.appendChild(card);
+                });
+            }
+            
+            function downloadPNG() {
+                const canvas = qrcodeElement.querySelector('canvas');
+                if (!canvas) {
+                    alert('请先生成二维码');
+                    return;
+                }
+                
+                const link = document.createElement('a');
+                link.download = `qrcode-${Date.now()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            }
+            
+            function downloadSVG() {
+                const svg = qrcodeElement.querySelector('svg');
+                if (!svg) {
+                    alert('SVG格式不可用，请尝试下载PNG格式');
+                    return;
+                }
+                
+                const serializer = new XMLSerializer();
+                const source = serializer.serializeToString(svg);
+                const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                
+                const link = document.createElement('a');
+                link.download = `qrcode-${Date.now()}.svg`;
+                link.href = url;
+                link.click();
+                
+                URL.revokeObjectURL(url);
+            }
+            
+            async function copyToClipboard() {
+                const canvas = qrcodeElement.querySelector('canvas');
+                if (!canvas) {
+                    alert('请先生成二维码');
+                    return;
+                }
+                
+                try {
+                    // 将canvas转换为Blob
+                    canvas.toBlob(async (blob) => {
+                        const item = new ClipboardItem({ 'image/png': blob });
+                        await navigator.clipboard.write([item]);
+                        alert('二维码已复制到剪贴板');
+                    });
+                } catch (err) {
+                    console.error('复制失败:', err);
+                    alert('复制失败，请尝试下载二维码图片');
+                }
+            }
+            
+            // 初始化颜色预览
+            foregroundPreview.style.backgroundColor = foregroundColor.value;
+            backgroundPreview.style.backgroundColor = backgroundColor.value;
+            
+            // 初始显示优化提示
+            updateOptimizationHint();
+        });
+        document.getElementById('yearSpan').innerHTML = new Date().getFullYear() + ' ';
+    </script>
+</body>
+</html>

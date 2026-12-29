@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tmux 分屏配置生成器</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        
+        .header {
+            width: 100%;
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #4a6fa5;
+        }
+        
+        .header h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #7f8c8d;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .config-section {
+            flex: 1;
+            min-width: 300px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            padding: 25px;
+        }
+        
+        .preview-section {
+            flex: 1;
+            min-width: 300px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .section-title {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #34495e;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+        }
+        
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .checkbox-group input {
+            width: auto;
+            margin-right: 10px;
+        }
+        
+        .checkbox-group label {
+            margin-bottom: 0;
+        }
+        
+        .command-group {
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 15px;
+            position: relative;
+        }
+        
+        .command-group-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .command-group-title {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .remove-command {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            padding: 5px 10px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .remove-command:hover {
+            background-color: #c0392b;
+        }
+        
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .btn-primary {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #2980b9;
+        }
+        
+        .btn-success {
+            background-color: #2ecc71;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background-color: #27ae60;
+        }
+        
+        .btn-secondary {
+            background-color: #95a5a6;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #7f8c8d;
+        }
+        
+        .btn-icon {
+            margin-right: 8px;
+        }
+        
+        .buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        
+        .preset-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .preset-btn {
+            padding: 8px 12px;
+            font-size: 13px;
+        }
+        
+        .script-preview {
+            flex-grow: 1;
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 5px;
+            overflow: auto;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            margin-bottom: 20px;
+        }
+        
+        .info-box {
+            background-color: #e8f4fc;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 0 5px 5px 0;
+        }
+        
+        .info-box h4 {
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+        
+        .info-box p {
+            color: #34495e;
+            font-size: 14px;
+        }
+        
+        .footer {
+            width: 100%;
+            text-align: center;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .config-section, .preview-section {
+                width: 100%;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-terminal"></i> Tmux 分屏配置生成器</h1>
+            <p>通过可视化界面配置Tmux分屏布局，自动生成Shell脚本。支持水平/垂直分割，可自定义每个窗格的命令。</p>
+        </div>
+        
+        <div class="config-section">
+            <h2 class="section-title"><i class="fas fa-cog"></i> 配置选项</h2>
+            
+            <div class="form-group">
+                <label for="sessionName"><i class="fas fa-desktop"></i> 会话名称</label>
+                <input type="text" id="sessionName" value="dev" placeholder="输入会话名称">
+            </div>
+            
+            <div class="form-group">
+                <label for="windowName"><i class="fas fa-window-maximize"></i> 窗口名称</label>
+                <input type="text" id="windowName" value="workspace" placeholder="输入窗口名称">
+            </div>
+            
+            <div class="form-group">
+                <label><i class="fas fa-layer-group"></i> 窗口模式</label>
+                <div class="checkbox-group">
+                    <input type="radio" id="newWindow" name="windowMode" value="new" checked>
+                    <label for="newWindow">新窗口</label>
+                </div>
+                <div class="checkbox-group">
+                    <input type="radio" id="currentWindow" name="windowMode" value="current">
+                    <label for="currentWindow">当前窗口</label>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label><i class="fas fa-expand-alt"></i> 自动附加到会话</label>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="attachSession" checked>
+                    <label for="attachSession">生成脚本后自动附加到Tmux会话</label>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label><i class="fas fa-th"></i> 预设布局</label>
+                <div class="preset-buttons">
+                    <button class="btn btn-secondary preset-btn" data-preset="horizontal-vertical">
+                        <i class="fas fa-grip-horizontal"></i> 水平+垂直
+                    </button>
+                    <button class="btn btn-secondary preset-btn" data-preset="vertical-horizontal">
+                        <i class="fas fa-grip-vertical"></i> 垂直+水平
+                    </button>
+                    <button class="btn btn-secondary preset-btn" data-preset="three-equal">
+                        <i class="fas fa-equals"></i> 三等分
+                    </button>
+                    <button class="btn btn-secondary preset-btn" data-preset="custom">
+                        <i class="fas fa-sliders-h"></i> 自定义布局
+                    </button>
+                </div>
+            </div>
+            
+            <h3 class="section-title"><i class="fas fa-terminal"></i> 命令配置</h3>
+            
+            <div id="commandGroups">
+                <!-- 命令组将通过JavaScript动态添加 -->
+            </div>
+            
+            <div class="buttons">
+                <button id="addCommand" class="btn btn-primary">
+                    <i class="fas fa-plus btn-icon"></i> 添加命令组
+                </button>
+                <button id="generateScript" class="btn btn-success">
+                    <i class="fas fa-code btn-icon"></i> 生成脚本
+                </button>
+            </div>
+        </div>
+        
+        <div class="preview-section">
+            <h2 class="section-title"><i class="fas fa-eye"></i> 脚本预览</h2>
+            
+            <div class="info-box">
+                <h4><i class="fas fa-info-circle"></i> 使用说明</h4>
+                <p>1. 配置左侧选项，添加您需要在每个窗格中执行的命令</p>
+                <p>2. 选择预设布局或自定义布局</p>
+                <p>3. 点击"生成脚本"按钮生成Tmux配置脚本</p>
+                <p>4. 复制生成的脚本并保存为.sh文件，运行即可</p>
+            </div>
+            
+            <div class="form-group">
+                <label for="scriptOutput"><i class="fas fa-file-code"></i> 生成的脚本</label>
+                <div class="script-preview" id="scriptOutput">
+# 生成的脚本将显示在这里
+# 请先配置左侧选项，然后点击"生成脚本"按钮
+                </div>
+            </div>
+            
+            <div class="buttons">
+                <button id="copyScript" class="btn btn-primary">
+                    <i class="far fa-copy btn-icon"></i> 复制脚本
+                </button>
+                <button id="resetForm" class="btn btn-secondary">
+                    <i class="fas fa-redo btn-icon"></i> 重置表单
+                </button>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p><i class="fas fa-code"></i> Tmux 分屏配置生成器 | 为开发者简化Tmux配置流程</p>
+        </div>
+    </div>
+
+    <script>
+        // 命令组计数器
+        let commandGroupCount = 0;
+        
+        // 预设命令模板
+        const commandTemplates = [
+            "jupyternotebook.sh",
+            "csweb -verbose",
+            "venv flask\npython ~/git/snippet/python/exec_server/exec_server.py"
+        ];
+        
+        // 预设布局配置
+        const layoutPresets = {
+            "horizontal-vertical": {
+                name: "水平+垂直布局",
+                description: "左侧占50%，右侧上下各占25%",
+                commands: [
+                    { command: commandTemplates[0] },
+                    { command: commandTemplates[1], split: "h", target: 0 },
+                    { command: commandTemplates[2], split: "v", target: 1 }
+                ]
+            },
+            "vertical-horizontal": {
+                name: "垂直+水平布局",
+                description: "上方占50%，下方左右各占25%",
+                commands: [
+                    { command: commandTemplates[0] },
+                    { command: commandTemplates[1], split: "v", target: 0 },
+                    { command: commandTemplates[2], split: "h", target: 1 }
+                ]
+            },
+            "three-equal": {
+                name: "三等分布局",
+                description: "三个窗格等宽排列",
+                commands: [
+                    { command: commandTemplates[0] },
+                    { command: commandTemplates[1], split: "h", target: 0 },
+                    { command: commandTemplates[2], split: "h", target: 1 }
+                ]
+            },
+            "custom": {
+                name: "自定义布局",
+                description: "手动配置每个命令组",
+                commands: [
+                    { command: commandTemplates[0] },
+                    { command: commandTemplates[1], split: "h", target: 0 },
+                    { command: commandTemplates[2], split: "v", target: 1 }
+                ]
+            }
+        };
+        
+        // 初始化表单
+        document.addEventListener('DOMContentLoaded', function() {
+            // 添加初始命令组
+            addCommandGroup();
+            addCommandGroup();
+            addCommandGroup();
+            
+            // 应用预设布局
+            applyPresetLayout("horizontal-vertical");
+            
+            // 生成初始脚本
+            generateScript();
+            
+            // 绑定事件监听器
+            document.getElementById('addCommand').addEventListener('click', addCommandGroup);
+            document.getElementById('generateScript').addEventListener('click', generateScript);
+            document.getElementById('copyScript').addEventListener('click', copyScript);
+            document.getElementById('resetForm').addEventListener('click', resetForm);
+            
+            // 绑定预设布局按钮
+            document.querySelectorAll('.preset-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const preset = this.getAttribute('data-preset');
+                    applyPresetLayout(preset);
+                    generateScript();
+                });
+            });
+            
+            // 绑定输入变化事件
+            document.querySelectorAll('#sessionName, #windowName, #attachSession, input[name="windowMode"]').forEach(element => {
+                element.addEventListener('change', generateScript);
+                element.addEventListener('input', generateScript);
+            });
+        });
+        
+        // 添加命令组
+        function addCommandGroup() {
+            const commandGroups = document.getElementById('commandGroups');
+            const groupIndex = commandGroupCount;
+            
+            const commandGroup = document.createElement('div');
+            commandGroup.className = 'command-group';
+            commandGroup.id = `commandGroup-${groupIndex}`;
+            
+            const splitOptions = groupIndex === 0 ? '' : `
+                <div class="form-group">
+                    <label for="splitType-${groupIndex}">分割方向</label>
+                    <select id="splitType-${groupIndex}" class="split-type">
+                        <option value="h">水平分割 (h)</option>
+                        <option value="v">垂直分割 (v)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="targetPane-${groupIndex}">目标窗格</label>
+                    <select id="targetPane-${groupIndex}" class="target-pane">
+                        ${generateTargetPaneOptions(groupIndex)}
+                    </select>
+                </div>
+            `;
+            
+            commandGroup.innerHTML = `
+                <div class="command-group-header">
+                    <div class="command-group-title">命令组 ${groupIndex + 1}</div>
+                    ${groupIndex > 0 ? '<button class="remove-command" data-index="' + groupIndex + '">删除</button>' : ''}
+                </div>
+                ${splitOptions}
+                <div class="form-group">
+                    <label for="command-${groupIndex}">命令</label>
+                    <textarea id="command-${groupIndex}" class="command-text" placeholder="输入要在此窗格中执行的命令，多行命令用换行分隔"></textarea>
+                </div>
+            `;
+            
+            commandGroups.appendChild(commandGroup);
+            
+            // 为删除按钮添加事件监听器
+            if (groupIndex > 0) {
+                commandGroup.querySelector('.remove-command').addEventListener('click', function() {
+                    const index = parseInt(this.getAttribute('data-index'));
+                    removeCommandGroup(index);
+                });
+            }
+            
+            // 为新的表单元素添加事件监听器
+            commandGroup.querySelectorAll('.command-text, .split-type, .target-pane').forEach(element => {
+                element.addEventListener('input', generateScript);
+                element.addEventListener('change', generateScript);
+            });
+            
+            commandGroupCount++;
+            
+            // 更新所有目标窗格选项
+            updateTargetPaneOptions();
+        }
+        
+        // 生成目标窗格选项
+        function generateTargetPaneOptions(currentIndex) {
+            let options = '';
+            for (let i = 0; i < currentIndex; i++) {
+                options += `<option value="${i}">窗格 ${i}</option>`;
+            }
+            return options;
+        }
+        
+        // 更新所有目标窗格选项
+        function updateTargetPaneOptions() {
+            for (let i = 1; i < commandGroupCount; i++) {
+                const targetPaneSelect = document.getElementById(`targetPane-${i}`);
+                if (targetPaneSelect) {
+                    targetPaneSelect.innerHTML = generateTargetPaneOptions(i);
+                    // 设置默认值为前一个窗格
+                    targetPaneSelect.value = i - 1;
+                }
+            }
+        }
+        
+        // 删除命令组
+        function removeCommandGroup(index) {
+            const commandGroup = document.getElementById(`commandGroup-${index}`);
+            if (commandGroup) {
+                commandGroup.remove();
+                
+                // 重新编号剩余的命令组
+                const remainingGroups = document.querySelectorAll('.command-group');
+                for (let i = 0; i < remainingGroups.length; i++) {
+                    const group = remainingGroups[i];
+                    const newIndex = i;
+                    group.id = `commandGroup-${newIndex}`;
+                    
+                    // 更新标题
+                    const title = group.querySelector('.command-group-title');
+                    if (title) {
+                        title.textContent = `命令组 ${newIndex + 1}`;
+                    }
+                    
+                    // 更新删除按钮的data-index属性
+                    const removeBtn = group.querySelector('.remove-command');
+                    if (removeBtn && newIndex > 0) {
+                        removeBtn.setAttribute('data-index', newIndex);
+                    }
+                    
+                    // 更新表单元素的ID
+                    const splitType = group.querySelector('.split-type');
+                    if (splitType) {
+                        splitType.id = `splitType-${newIndex}`;
+                    }
+                    
+                    const targetPane = group.querySelector('.target-pane');
+                    if (targetPane) {
+                        targetPane.id = `targetPane-${newIndex}`;
+                    }
+                    
+                    const commandText = group.querySelector('.command-text');
+                    if (commandText) {
+                        commandText.id = `command-${newIndex}`;
+                    }
+                    
+                    // 更新标签的for属性
+                    const labels = group.querySelectorAll('label');
+                    labels.forEach(label => {
+                        const forAttr = label.getAttribute('for');
+                        if (forAttr) {
+                            if (forAttr.startsWith('splitType-')) {
+                                label.setAttribute('for', `splitType-${newIndex}`);
+                            } else if (forAttr.startsWith('targetPane-')) {
+                                label.setAttribute('for', `targetPane-${newIndex}`);
+                            } else if (forAttr.startsWith('command-')) {
+                                label.setAttribute('for', `command-${newIndex}`);
+                            }
+                        }
+                    });
+                }
+                
+                commandGroupCount = remainingGroups.length;
+                updateTargetPaneOptions();
+                generateScript();
+            }
+        }
+        
+        // 应用预设布局
+        function applyPresetLayout(presetKey) {
+            const preset = layoutPresets[presetKey];
+            if (!preset) return;
+            
+            // 移除所有现有的命令组
+            const commandGroups = document.getElementById('commandGroups');
+            commandGroups.innerHTML = '';
+            commandGroupCount = 0;
+            
+            // 添加预设命令组
+            preset.commands.forEach((cmdConfig, index) => {
+                addCommandGroup();
+                
+                // 设置命令
+                const commandTextarea = document.getElementById(`command-${index}`);
+                if (commandTextarea) {
+                    commandTextarea.value = cmdConfig.command;
+                }
+                
+                // 设置分割类型和目标窗格（第一个命令组不需要）
+                if (index > 0) {
+                    const splitTypeSelect = document.getElementById(`splitType-${index}`);
+                    if (splitTypeSelect && cmdConfig.split) {
+                        splitTypeSelect.value = cmdConfig.split;
+                    }
+                    
+                    const targetPaneSelect = document.getElementById(`targetPane-${index}`);
+                    if (targetPaneSelect && cmdConfig.target !== undefined) {
+                        targetPaneSelect.value = cmdConfig.target;
+                    }
+                }
+            });
+            
+            // 更新目标窗格选项
+            updateTargetPaneOptions();
+            
+            // 高亮当前预设按钮
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                if (btn.getAttribute('data-preset') === presetKey) {
+                    btn.style.backgroundColor = '#3498db';
+                    btn.style.color = 'white';
+                } else {
+                    btn.style.backgroundColor = '';
+                    btn.style.color = '';
+                }
+            });
+        }
+        
+        // 生成脚本
+        function generateScript() {
+            const sessionName = document.getElementById('sessionName').value || 'dev';
+            const windowName = document.getElementById('windowName').value || 'workspace';
+            const attachSession = document.getElementById('attachSession').checked;
+            const windowMode = document.querySelector('input[name="windowMode"]:checked').value;
+            
+            let script = "#!/bin/bash\n";
+            script += "# Tmux 分屏配置脚本\n";
+            script += `# 会话名称: ${sessionName}\n`;
+            script += `# 窗口名称: ${windowName}\n`;
+            script += `# 生成时间: ${new Date().toLocaleString()}\n\n`;
+            
+            // 收集命令组数据
+            const commandGroups = [];
+            for (let i = 0; i < commandGroupCount; i++) {
+                const commandTextarea = document.getElementById(`command-${i}`);
+                if (!commandTextarea) continue;
+                
+                const command = commandTextarea.value.trim();
+                if (!command) continue;
+                
+                if (i === 0) {
+                    // 第一个命令组
+                    commandGroups.push({
+                        command: command,
+                        isFirst: true
+                    });
+                } else {
+                    // 后续命令组
+                    const splitTypeSelect = document.getElementById(`splitType-${i}`);
+                    const targetPaneSelect = document.getElementById(`targetPane-${i}`);
+                    
+                    commandGroups.push({
+                        command: command,
+                        splitType: splitTypeSelect ? splitTypeSelect.value : 'h',
+                        targetPane: targetPaneSelect ? parseInt(targetPaneSelect.value) : i-1
+                    });
+                }
+            }
+            
+            if (commandGroups.length === 0) {
+                script += "# 错误: 没有配置任何命令\n";
+                document.getElementById('scriptOutput').textContent = script;
+                return;
+            }
+            
+            // 生成tmux命令
+            if (windowMode === 'new') {
+                script += `# 创建新会话，命名为 ${sessionName}，窗口名为 ${windowName}\n`;
+                script += `tmux new-session -d -s ${sessionName} -n ${windowName} '${commandGroups[0].command}'\n\n`;
+            } else {
+                script += `# 在当前会话的当前窗口中创建分屏\n`;
+                script += `# 注意: 请确保您已经在tmux会话中\n`;
+                script += `tmux send-keys -t ${sessionName}:${windowName} '${commandGroups[0].command}' C-m\n\n`;
+            }
+            
+            // 为后续命令组生成分割命令
+            for (let i = 1; i < commandGroups.length; i++) {
+                const cmdGroup = commandGroups[i];
+                const splitFlag = cmdGroup.splitType === 'h' ? '-h' : '-v';
+                
+                script += `# 窗格 ${i}: ${cmdGroup.splitType === 'h' ? '水平' : '垂直'}分割，目标窗格 ${cmdGroup.targetPane}\n`;
+                script += `tmux split-window ${splitFlag} -t ${sessionName}:${windowName}.${cmdGroup.targetPane}\n`;
+                
+                // 分割后发送命令
+                const commands = cmdGroup.command.split('\n').filter(cmd => cmd.trim());
+                commands.forEach(cmd => {
+                    script += `tmux send-keys -t ${sessionName}:${windowName}.${i} '${cmd}' C-m\n`;
+                });
+                script += '\n';
+            }
+            
+            // 设置布局和附加会话
+            script += '# 平衡窗格大小，使其看起来更整齐\n';
+            script += `tmux select-layout -t ${sessionName}:${windowName} tiled\n\n`;
+            
+            if (attachSession) {
+                script += '# 附加到会话\n';
+                script += `tmux attach-session -t ${sessionName}\n`;
+            } else {
+                script += '# 要附加到会话，请运行:\n';
+                script += `# tmux attach-session -t ${sessionName}\n`;
+            }
+            
+            // 添加使用说明
+            script += '\n# 使用说明:\n';
+            script += '# 1. 给脚本执行权限: chmod +x 脚本名.sh\n';
+            script += '# 2. 运行脚本: ./脚本名.sh\n';
+            script += '# 3. 退出tmux: Ctrl+b, 然后按 d\n';
+            script += '# 4. 重新连接: tmux attach -t ' + sessionName + '\n';
+            
+            document.getElementById('scriptOutput').textContent = script;
+        }
+        
+        // 复制脚本到剪贴板
+        function copyScript() {
+            const scriptOutput = document.getElementById('scriptOutput');
+            const textArea = document.createElement('textarea');
+            textArea.value = scriptOutput.textContent;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+            
+            // 显示复制成功提示
+            const copyButton = document.getElementById('copyScript');
+            const originalText = copyButton.innerHTML;
+            copyButton.innerHTML = '<i class="fas fa-check btn-icon"></i> 已复制';
+            copyButton.style.backgroundColor = '#2ecc71';
+            
+            setTimeout(() => {
+                copyButton.innerHTML = originalText;
+                copyButton.style.backgroundColor = '';
+            }, 2000);
+        }
+        
+        // 重置表单
+        function resetForm() {
+            if (confirm('确定要重置所有设置吗？这将清除所有命令组。')) {
+                // 重置输入字段
+                document.getElementById('sessionName').value = 'dev';
+                document.getElementById('windowName').value = 'workspace';
+                document.getElementById('attachSession').checked = true;
+                document.getElementById('newWindow').checked = true;
+                
+                // 清除所有命令组
+                const commandGroups = document.getElementById('commandGroups');
+                commandGroups.innerHTML = '';
+                commandGroupCount = 0;
+                
+                // 添加默认命令组
+                addCommandGroup();
+                addCommandGroup();
+                addCommandGroup();
+                
+                // 应用默认预设
+                applyPresetLayout("horizontal-vertical");
+                
+                // 重新生成脚本
+                generateScript();
+            }
+        }
+    </script>
+</body>
+</html>

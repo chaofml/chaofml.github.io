@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>搜索引擎高级指令生成器</title>
+    <style>
+        :root {
+            --primary-color: #4a6fa5;
+            --secondary-color: #2c3e50;
+            --accent-color: #27ae60;
+            --light-color: #f8f9fa;
+            --dark-color: #333;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--dark-color);
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            overflow: hidden;
+        }
+        
+        header {
+            background: var(--primary-color);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .description {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        /* ============= Tab导航样式 ============= */
+        .tab-container {
+            margin: 0 auto;
+        }
+        
+        .tab-nav {
+            display: flex;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            border-bottom: 2px solid #ddd;
+            background: var(--light-color);
+        }
+        
+        .tab-nav-item {
+            padding: 15px 30px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #555;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab-nav-item.active {
+            color: var(--primary-color);
+            border-bottom: 3px solid var(--primary-color);
+            background: rgba(74, 111, 165, 0.05);
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 30px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* 搜索控制区域样式 */
+        .search-controls {
+            background: var(--light-color);
+            padding: 25px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+        }
+        
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 15px;
+        }
+        
+        .form-group {
+            flex: 1;
+            min-width: 250px;
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--secondary-color);
+        }
+        
+        select, input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: var(--border-radius);
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        select:focus, input[type="text"]:focus, input[type="number"]:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+        
+        /* 指令指南样式 */
+        .instructions {
+            background: #eef2f7;
+            padding: 25px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow); 
+        }
+        
+        h2 {
+            color: var(--secondary-color);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--primary-color);
+        }
+        
+        .instruction-item {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+        }
+        
+        .instruction-item h3 {
+            color: var(--primary-color);
+            margin-bottom: 8px;
+        }
+        
+        .instruction-item p {
+            color: #555;
+            font-size: 15px;
+            margin-bottom: 8px;
+        }
+        
+        .instruction-item code {
+            background: #f1f1f1;
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 14px;
+            display: inline-block;
+            margin: 2px 0;
+        }
+        
+        /* 搜索预览区域样式 */
+        .search-preview {
+            margin-top: 25px;
+            padding: 20px;
+            background: var(--secondary-color);
+            color: white;
+            border-radius: var(--border-radius);
+        }
+        
+        .search-preview h3 {
+            margin-bottom: 15px;
+        }
+        
+        #search-query {
+            font-family: monospace;
+            font-size: 18px;
+            word-break: break-all;
+            background: #34495e;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            min-height: 60px;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius);
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            text-align: center;
+            margin: 5px;
+        }
+        
+        .btn:hover {
+            background: #3a5a80;
+            transform: translateY(-2px);
+        }
+        
+        .btn-search {
+            background: var(--accent-color);
+        }
+        
+        .btn-search:hover {
+            background: #219653;
+        }
+        
+        .search-engines {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        
+        .engine-group {
+            margin-bottom: 15px;
+            width: 100%;
+        }
+        
+        .engine-group h4 {
+            color: white;
+            margin-bottom: 10px;
+            font-size: 16px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            padding-bottom: 5px;
+        }
+        
+        .engine-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #7f8c8d;
+            font-size: 14px;
+            background: var(--light-color);
+            border-top: 1px solid #eaecef;
+        }
+        
+        .tips {
+            background: #fff9e6;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        
+        .tips h4 {
+            color: #856404;
+            margin-bottom: 5px;
+       }
+        
+        .toggle-engines {
+            display: block;
+            margin: 10px auto;
+            background: transparent;
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 5px 15px;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: var(--border-radius);
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .tab-nav {
+                flex-direction: column;
+            }
+            
+            .tab-nav-item {
+                text-align: center;
+                border-bottom: 1px solid #ddd;
+                border-left: 3px solid transparent;
+                border-right: none;
+            }
+            
+            .tab-nav-item.active {
+                border-bottom: 1px solid #ddd;
+                border-left: 3px solid var(--primary-color);
+            }
+            
+            .engine-buttons {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+                margin: 5px 0;
+            }
+            
+            .form-row {
+                flex-direction: column;
+                gap: 0;
+            }
+            
+            .form-group {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>搜索引擎高级指令生成器</h1>
+            <p class="description">使用高级搜索指令精准定位您需要的信息，支持30+个国内外搜索引擎</p>
+        </header>
+        
+        <!-- Tab导航 -->
+        <div class="tab-container">
+            <ul class="tab-nav">
+                <li class="tab-nav-item active" data-tab="tab-search">生成搜索指令</li>
+                <li class="tab-nav-item" data-tab="tab-guide">高级搜索指令指南</li>
+            </ul>
+            
+            <!-- 生成搜索指令 Tab -->
+            <div id="tab-search" class="tab-content active">
+                <div class="search-controls">
+                    <h2>生成搜索指令</h2>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="keywords">关键词/短语</label>
+                            <input type="text" id="keywords" placeholder="输入您要搜索的主要内容">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="exact-phrase">精确短语 (" ")</label>
+                            <input type="text" id="exact-phrase" placeholder="需要完全匹配的短语">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="site">限定网站 (site:)</label>
+                            <input type="text" id="site" placeholder="例如：wikipedia.org">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="filetype">文件类型 (filetype:)</label>
+                            <select id="filetype">
+                                <option value="">不限文件类型</option>
+                                <option value="pdf">PDF文档</option>
+                                <option value="doc">Word文档</option>
+                                <option value="ppt">PowerPoint演示文稿</option>
+                                <option value="xls">Excel表格</option>
+                                <option value="txt">文本文件</option>
+                                <option value="zip">压缩文件</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="intitle">标题中包含 (intitle:)</label>
+                            <input type="text" id="intitle" placeholder="标题中必须包含的词">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="inurl">网址中包含 (inurl:)</label>
+                            <input type="text" id="inurl" placeholder="网址中必须包含的词">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="exclude">排除词语 (-)</label>
+                            <input type="text" id="exclude" placeholder="要排除的词，多个词用空格分隔">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="must-include">必须包含 (+)</label>
+                            <input type="text" id="must-include" placeholder="必须包含的词，多个词用空格分隔">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="time-range">时间范围</label>
+                            <select id="time-range">
+                                <option value="">任何时间</option>
+                                <option value="d">过去24小时</option>
+                                <option value="w">过去一周</option>
+                                <option value="m">过去一个月</option>
+                                <option value="y">过去一年</option>
+                                <option value="custom">自定义范围</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group" id="custom-time-container" style="display: none;">
+                            <label for="custom-time">自定义时间范围</label>
+                            <input type="text" id="custom-time" placeholder="例如：20220101..20221231">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="language">语言限制</label>
+                            <select id="language">
+                                <option value="">任何语言</option>
+                                <option value="lang_zh-CN">简体中文</option>
+                                <option value="lang_zh-TW">繁体中文</option>
+                                <option value="lang_en">英语</option>
+                                <option value="lang_ja">日语</option>
+                                <option value="lang_ko">韩语</option>
+                                <option value="lang_fr">法语</option>
+                                <option value="lang_de">德语</option>
+                                <option value="lang_ru">俄语</option>
+                                <option value="lang_es">西班牙语</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="number-range">数值范围 (..)</label>
+                            <input type="text" id="number-range" placeholder="例如：100..500 或 $100..$500">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="search-operator">搜索操作符</label>
+                            <select id="search-operator">
+                                <option value="AND">AND (与操作，默认)</option>
+                                <option value="OR">OR (或操作)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="tips">
+                        <h4>使用提示</h4>
+                        <p>• 输入关键词后，系统会自动生成高级搜索指令</p>
+                        <p>• 点击下方搜索引擎按钮可直接跳转搜索</p>
+                        <p>• 不同搜索引擎对高级指令的支持程度可能不同</p>
+                    </div>
+                    
+                    <div class="search-preview">
+                        <h3>生成的搜索指令</h3>
+                        <div id="search-query">请输入搜索条件...</div>
+                        
+                        <div class="search-engines">
+                            <div class="engine-group">
+                                <h4>常用搜索引擎</h4>
+                                <div class="engine-buttons">
+                                    <a id="google-search" href="#" target="_blank" class="btn btn-search">Google</a>
+                                    <a id="bing-search" href="#" target="_blank" class="btn btn-search">Bing</a>
+                                    <a id="baidu-search" href="#" target="_blank" class="btn btn-search">百度</a>
+                                    <a id="yandex-search" href="#" target="_blank" class="btn btn-search">Yandex</a>
+                                </div>
+                            </div>
+                            
+                            <div class="engine-group">
+                                <h4>中文搜索引擎</h4>
+                                <div class="engine-buttons">
+                                    <a id="sogou-search" href="#" target="_blank" class="btn">搜狗</a>
+                                    <a id="360-search" href="#" target="_blank" class="btn">360搜索</a>
+                                    <a id="shenma-search" href="#" target="_blank" class="btn">神马</a>
+                                    <a id="toutiao-search" href="#" target="_blank" class="btn">头条搜索</a>
+                                </div>
+                            </div>
+                            
+                            <div class="engine-group">
+                                <h4>国际搜索引擎</h>
+                                <div class="engine-buttons">
+                                    <a id="duckduckgo-search" href="#" target="_blank" class="btn">DuckDuckGo</a>
+                                    <a id="ecosia-search" href="#" target="_blank" class="btn">Ecosia</a>
+                                    <a id="startpage-search" href="#" target="_blank" class="btn">Startpage</a>
+                                    <a id="qwant-search" href="#" target="_blank" class="btn">Qwant</a>
+                                </div>
+                            </div>
+                            
+                            <div class="engine-group">
+                                <h4>学术与专业搜索引擎</h4>
+                                <div class="engine-buttons">
+                                    <a id="scholar-search" href="#" target="_blank" class="btn">Google学术</a>
+                                    <a id="scihub-search" href="#" target="_blank" class="btn">Sci-Hub</a>
+                                    <a id="wolfram-search" href="#" target="_blank" class="btn">WolframAlpha</a>
+                                    <a id="worldcat-search" href="#" target="_blank" class="btn">WorldCat</a>
+                                </div>
+                            </div>
+                            
+                            <button class="toggle-engines" id="toggle-engines">显示更多搜索引擎</button>
+                            
+                            <div id="more-engines" class="hidden">
+                                <div class="engine-group">
+                                    <h4>更多搜索引擎</h4>
+                                    <div class="engine-buttons">
+                                        <a id="ask-search" href="#" target="_blank" class="btn">Ask.com</a>
+                                        <a id="aol-search" href="#" target="_blank" class="btn">AOL</a>
+                                        <a id="dogpile-search" href="#" target="_blank" class="btn">Dogpile</a>
+                                        <a id="gibiru-search" href="#" target="_blank" class="btn">Gibiru</a>
+                                        <a id="swisscows-search" href="#" target="_blank" class="btn">Swisscows</a>
+                                        <a id="mojeek-search" href="#" target="_blank" class="btn">Mojeek</a>
+                                        <a id="searx-search" href="#" target="_blank" class="btn">Searx</a>
+                                        <a id="metager-search" href="#" target="_blank" class="btn">MetaGer</a>
+                                        <a id="gigablast-search" href="#" target="_blank" class="btn">Gigablast</a>
+                                        <a id="naver-search" href="#" target="_blank" class="btn">Naver</a>
+                                        <a id="daum-search" href="#" target="_blank" class="btn">Daum</a>
+                                        <a id="yahoo-japan-search" href="#" target="_blank" class="btn">Yahoo Japan</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 高级搜索指令指南 Tab -->
+            <div id="tab-guide" class="tab-content">
+                <div class="instructions">
+                    <h2>高级搜索指令指南</h2>
+                    
+                    <div class="instruction-item">
+                        <h3>site: - 限定特定网站</h3>
+                        <p>将搜索结果限制在特定网站或域名内。</p>
+                        <code>人工智能 site:edu.cn</code> - 在中国教育网搜索人工智能内容
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>filetype: - 搜索特定文件类型</h3>
+                        <p>查找特定类型的文件，如PDF、DOC、PPT等。</p>
+                        <code>市场分析报告 filetype:pdf</code> - 搜索PDF格式的市场分析报告
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>intitle: - 标题中包含</h3>
+                        <p>搜索网页标题中包含特定词语的页面。</p>
+                        <code>intitle:个人博客</code> - 搜索标题中含有"个人博客"的页面
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>inurl: - URL中包含</h3>
+                        <p>搜索网址中包含特定词语的页面。</p>
+                        <code>inurl:login</code> - 搜索登录页面
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>"短语" - 精确匹配</h3>
+                        <p>使用引号搜索完全匹配的短语。</p>
+                        <code>"机器学习入门指南"</code> - 精确匹配这个短语
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>- - 排除词语</h3>
+                        <p>使用减号排除包含特定词语的结果。</p>
+                        <code>苹果 -手机 -公司</code> - 搜索水果苹果，排除手机和公司
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>+ - 必须包含</h3>
+                        <p>使用加号确保结果包含特定词语。</p>
+                        <code>+免费 +下载 软件</code> - 搜索必须包含"免费"和"下载"的软件结果
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>OR - 或操作</h3>
+                        <p>搜索包含任一词语的结果（注意OR必须大写）。</p>
+                        <code>人工智能 OR 机器学习</code> - 搜索包含人工智能或机器学习的结果
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>related: - 相关网站</h3>
+                        <p>查找与指定网站相关的网站。</p>
+                        <code>related:amazon.com</code> - 查找与亚马逊类似的网站
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>.. - 数值范围</h3>
+                        <p>搜索特定范围内的数值。</p>
+                        <code>手机 2000..3000元</code> - 搜索价格在2000到3000元之间的手机
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>时间范围搜索</h3>
+                        <p>限制搜索结果的时间范围。</p>
+                        <code>疫情 after:2020-01-01 before:2020-12-31</code> - 搜索2020年关于疫情的信息
+                        <p>在Google中可以使用：</p>
+                        <code>&tbs=qdr:h</code> - 过去一小时
+                        <code>&tbs=qdr:d</code> - 过去24小时
+                        <code>&tbs=qdr:w</code> - 过去一周
+                        <code>&tbs=qdr:m</code> - 过去一个月
+                        <code>&tbs=qdr:y</code> - 过去一年
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>语言限制</h3>
+                        <p>限制搜索结果的语种。</p>
+                        <code>lr=lang_zh-CN</code> - 限制为简体中文结果
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>定义搜索</h3>
+                        <p>搜索词语的定义。</p>
+                        <code>define:人工智能</code> - 搜索"人工智能"的定义
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>缓存页面</h3>
+                        <p>查看搜索引擎缓存的页面版本。</p>
+                        <code>cache:example.com</code> - 查看example.com的缓存版本
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>链接搜索</h3>
+                        <p>搜索链接到特定网址的页面。</p>
+                        <code>link:example.com</code> - 搜索链接到example.com的页面
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>信息搜索</h3>
+                        <p>获取关于特定网址的信息。</p>
+                        <code>info:example.com</code> - 获取关于example.com的信息
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>通配符搜索</h3>
+                        <p>使用星号作为通配符，代表未知词语。</p>
+                        <code>世界上最 * 的动物</code> - 搜索"世界上最毒的动物"、"世界上最快的动物"等
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>allintext: - 正文中包含</h3>
+                        <p>搜索正文中包含特定词语的页面。</p>
+                        <code>allintext:区块链 技术</code> - 搜索正文中包含"区块链"和"技术"的页面
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>allinurl: - URL中包含</h3>
+                        <p>搜索网址中包含特定词语的页面。</p>
+                        <code>allinurl:blog archive</code> - 搜索网址中包含"blog"和"archive"的页面
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>allintitle: - 标题中包含</h3>
+                        <p>搜索标题中包含特定词语的页面。</p>
+                        <code>allintitle:SEO 技巧</code> - 搜索标题中包含"SEO"和"技巧"的页面
+                    </div>
+                    
+                    <div class="instruction-item">
+                        <h3>AROUND(n) - 近似搜索</h3>
+                        <p>搜索两个词语在指定距离内出现的结果。</p>
+                        <code>人工智能 AROUND(5) 机器学习</code> - 搜索"人工智能"和"机器学习"在5个词距离内出现的结果
+                    </div>
+                    
+                    <div class="tips">
+                        <h4>使用技巧</h4>
+                        <p>• 组合使用多个指令可以更精确地定位结果</p>
+                        <p>• 不同搜索引擎对高级指令的支持程度不同</p>
+                        <p>• 学术搜索引擎适合查找论文和学术资料</p>
+                        <p>• 使用时间范围搜索可以获取最新信息</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>© 2023 搜索引擎高级指令生成器 | 帮助您更精准地搜索互联网信息</p>
+        </footer>
+    </div>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 获取所有输入元素
+        const inputs = document.querySelectorAll('input, select');
+        const searchQuery = document.getElementById('search-query');
+        const toggleEnginesBtn = document.getElementById('toggle-engines');
+        const moreEngines = document.getElementById('more-engines');
+        const timeRangeSelect = document.getElementById('time-range');
+        const customTimeContainer = document.getElementById('custom-time-container');
+        
+        // 搜索引擎配置
+        const searchEngines = {
+            'google-search': 'https://www.google.com/search?q=',
+            'bing-search': 'https://www.bing.com/search?q=',
+            'baidu-search': 'https://www.baidu.com/s?wd=',
+            'yandex-search': 'https://yandex.com/search/?text=',
+            'sogou-search': 'https://www.sogou.com/web?query=',
+            '360-search': 'https://www.so.com/s?q=',
+            'shenma-search': 'https://m.sm.cn/s?q=',
+            'toutiao-search': 'https://so.toutiao.com/search?keyword=',
+            'duckduckgo-search': 'https://duckduckgo.com/?q=',
+            'ecosia-search': 'https://www.ecosia.org/search?q=',
+            'startpage-search': 'https://www.startpage.com/do/search?q=',
+            'qwant-search': 'https://www.qwant.com/?q=',
+            'scholar-search': 'https://scholar.google.com/scholar?q=',
+            'scihub-search': 'https://sci-hub.se/',
+            'wolfram-search': 'https://www.wolframalpha.com/input/?i=',
+            'worldcat-search': 'https://www.worldcat.org/search?q=',
+            'ask-search': 'https://www.ask.com/web?q=',
+            'aol-search': 'https://search.aol.com/aol/search?q=',
+            'dogpile-search': 'https://www.dogpile.com/serp?q=',
+            'gibiru-search': 'https://gibiru.com/results.html?q=',
+            'swisscows-search': 'https://swisscows.com/web?query=',
+            'mojeek-search': 'https://www.mojeek.com/search?q=',
+            'searx-search': 'https://searx.info/search?q=',
+            'metager-search': 'https://metager.org/meta/meta.ger3?eingabe=',
+            'gigablast-search': 'https://www.gigablast.com/search?q=',
+            'naver-search': 'https://search.naver.com/search.naver?query=',
+            'daum-search': 'https://search.daum.net/search?q=',
+            'yahoo-japan-search': 'https://search.yahoo.co.jp/search?p='
+        };
+        
+        // 时间范围处理
+        timeRangeSelect.addEventListener('change', function() {
+            if (this.value === 'custom') {
+                customTimeContainer.style.display = 'block';
+            } else {
+                customTimeContainer.style.display = 'none';
+            }
+            updateSearchQuery();
+        });
+        
+        // 为所有输入元素添加事件监听
+        inputs.forEach(input => {
+            input.addEventListener('input', updateSearchQuery);
+        });
+        
+        // 切换更多搜索引擎显示
+        toggleEnginesBtn.addEventListener('click', function() {
+            if (moreEngines.classList.contains('hidden')) {
+                moreEngines.classList.remove('hidden');
+                toggleEnginesBtn.textContent = '隐藏更多搜索引擎';
+            } else {
+                moreEngines.classList.add('hidden');
+                toggleEnginesBtn.textContent = '显示更多搜索引擎';
+            }
+        });
+        
+        // Tab切换功能
+        const tabItems = document.querySelectorAll('.tab-nav-item');
+        tabItems.forEach(item => {
+            item.addEventListener('click', function() {
+                tabItems.forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+                
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                
+                const tabId = this.getAttribute('data-tab');
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+        
+        // 更新搜索指令的核心函数
+        function updateSearchQuery() {
+            let query = '';
+            
+            // 1. 获取关键词
+            const keywords = document.getElementById('keywords').value.trim();
+            if (keywords) {
+                query += keywords;
+            }
+            
+            // 2. 获取精确短语
+            const exactPhrase = document.getElementById('exact-phrase').value.trim();
+            if (exactPhrase) {
+                query += ` "${exactPhrase}"`;
+            }
+            
+            // 3. 获取site限定
+            const site = document.getElementById('site').value.trim();
+            if (site) {
+                query += ` site:${site}`;
+            }
+            
+            // 4. 获取文件类型
+            const filetype = document.getElementById('filetype').value;
+            if (filetype) {
+                query += ` filetype:${filetype}`;
+            }
+            
+            // 5. 获取标题中包含
+            const intitle = document.getElementById('intitle').value.trim();
+            if (intitle) {
+                query += ` intitle:${intitle}`;
+            }
+            
+            // 6. 获取URL中包含
+            const inurl = document.getElementById('inurl').value.trim();
+            if (inurl) {
+                query += ` inurl:${inurl}`;
+            }
+            
+            // 7. 获取排除词
+            const exclude = document.getElementById('exclude').value.trim();
+            if (exclude) {
+                const excludeTerms = exclude.split(' ');
+                excludeTerms.forEach(term => {
+                    if (term) {
+                        query += ` -${term}`;
+                    }
+                });
+            }
+            
+            // 8. 获取必须包含词
+            const mustInclude = document.getElementById('must-include').value.trim();
+            if (mustInclude) {
+                const includeTerms = mustInclude.split(' ');
+                includeTerms.forEach(term => {
+                    if (term) {
+                        query += ` +${term}`;
+                    }
+                });
+            }
+            
+            // 9. 获取时间范围
+            const timeRange = document.getElementById('time-range').value;
+            if (timeRange) {
+                switch(timeRange) {
+                    case 'd':
+                        query += ' &tbs=qdr:d'; // 过去24小时
+                        break;
+                    case 'w':
+                        query += ' &tbs=qdr:w'; // 过去一周
+                        break;
+                    case 'm':
+                        query += ' &tbs=qdr:m'; // 过去一个月
+                        break;
+                    case 'y':
+                        query += ' &tbs=qdr:y'; // 过去一年
+                        break;
+                    case 'custom':
+                        const customTime = document.getElementById('custom-time').value.trim();
+                        if (customTime) {
+                            query += ` after:${customTime.split('..')[0]} before:${customTime.split('..')[1]}`;
+                        }
+                        break;
+                }
+            }
+            
+            // 10. 获取语言限制
+            const language = document.getElementById('language').value;
+            if (language) {
+                query += ` lr=${language}`;
+            }
+            
+            // 11. 获取数值范围
+            const numberRange = document.getElementById('number-range').value.trim();
+            if (numberRange) {
+                query += ` ${numberRange}`;
+            }
+            
+            // 12. 获取搜索操作符
+            const searchOperator = document.getElementById('search-operator').value;
+            if (searchOperator === 'OR') {
+                query = query.replace(/\s+/g, ' OR ');
+            }
+            
+            // 更新搜索指令显示
+            if (query) {
+                searchQuery.textContent = query;
+            } else {
+                searchQuery.textContent = '请输入搜索条件...';
+            }
+            
+            // 更新所有搜索引擎链接
+            const encodedQuery = encodeURIComponent(query);
+            
+            for (const [engineId, baseUrl] of Object.entries(searchEngines)) {
+                const engineLink = document.getElementById(engineId);
+                if (engineLink) {
+                    // 特殊处理Sci-Hub
+                    if (engineId === 'scihub-search') {
+                        engineLink.href = baseUrl + (query ? encodeURIComponent(query) : '');
+                    } 
+                    // 特殊处理WolframAlpha
+                    else if (engineId === 'wolfram-search') {
+                        engineLink.href = baseUrl + encodedQuery;
+                    }
+                    // 其他搜索引擎
+                    else {
+                        engineLink.href = baseUrl + encodedQuery;
+                    }
+                }
+            }
+        }
+        
+        // 初始化页面
+        updateSearchQuery();
+    });
+</script>
+</body>
+</html>

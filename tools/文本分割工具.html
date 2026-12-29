@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文本分割工具</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+      padding: 32px;
+      width: 100%;
+      max-width: 800px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .header h1 {
+      font-size: 26px;
+      color: #2d3748;
+      font-weight: 700;
+    }
+
+    .header p {
+      color: #718096;
+      font-size: 14px;
+      margin-top: 6px;
+    }
+
+    /* 分隔符选择区 */
+    .separator-section {
+      margin-bottom: 20px;
+    }
+
+    .section-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .separator-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .sep-btn {
+      padding: 7px 16px;
+      border-radius: 20px;
+      border: 2px solid #e2e8f0;
+      background: #f7fafc;
+      color: #4a5568;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: 'Courier New', monospace;
+    }
+
+    .sep-btn:hover {
+      border-color: #667eea;
+      color: #667eea;
+      background: #ebf4ff;
+    }
+
+    .sep-btn.active {
+      border-color: #667eea;
+      background: #667eea;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .custom-sep-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .custom-sep-row label {
+      font-size: 13px;
+      color: #718096;
+      white-space: nowrap;
+    }
+
+    .custom-input {
+      flex: 1;
+      max-width: 220px;
+      padding: 8px 12px;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: 'Courier New', monospace;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .custom-input:focus {
+      border-color: #667eea;
+    }
+
+    .custom-input.active-custom {
+      border-color: #667eea;
+      background: #ebf4ff;
+    }
+
+    /* 选项区 */
+    .options-row {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .option-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: #4a5568;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .option-item input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+      accent-color: #667eea;
+    }
+
+    /* 输入输出区 */
+    .io-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 600px) {
+      .io-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .io-box label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 8px;
+    }
+
+    .io-box label span {
+      font-weight: 400;
+      color: #a0aec0;
+      margin-left: 6px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 220px;
+      padding: 12px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 13px;
+      font-family: 'Courier New', monospace;
+      line-height: 1.6;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+      color: #2d3748;
+    }
+
+    textarea:focus {
+      border-color: #667eea;
+    }
+
+    #outputArea {
+      background: #f7fafc;
+      color: #2d3748;
+    }
+
+    /* 按钮区 */
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .btn-split {
+      padding: 12px 40px;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-split:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+    }
+
+    .btn-split:active {
+      transform: translateY(0);
+    }
+
+    .btn-copy {
+      padding: 12px 28px;
+      background: #fff;
+      color: #667eea;
+      border: 2px solid #667eea;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-copy:hover {
+      background: #ebf4ff;
+    }
+
+    .btn-clear {
+      padding: 12px 28px;
+      background: #fff;
+      color: #a0aec0;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-clear:hover {
+      border-color: #fc8181;
+      color: #fc8181;
+    }
+
+    /* 状态栏 */
+    .status-bar {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 13px;
+      color: #718096;
+      min-height: 20px;
+    }
+
+    .status-bar.success {
+      color: #38a169;
+    }
+
+    .status-bar.error {
+      color: #e53e3e;
+    }
+
+    /* 历史记录 */
+    .history-section {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .history-section .section-label {
+      margin-bottom: 8px;
+    }
+
+    .history-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .history-tag {
+      padding: 4px 12px;
+      background: #f0f4ff;
+      color: #667eea;
+      border-radius: 12px;
+      font-size: 12px;
+      font-family: 'Courier New', monospace;
+      cursor: pointer;
+      border: 1px solid #c3dafe;
+      transition: all 0.15s;
+    }
+
+    .history-tag:hover {
+      background: #667eea;
+      color: #fff;
+    }
+
+    .history-empty {
+      font-size: 12px;
+      color: #a0aec0;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>✂️ 文本分割工具</h1>
+      <p>选择或自定义分隔符，快速将文本拆分为每行一项</p>
+    </div>
+
+    <!-- 分隔符选择 -->
+    <div class="separator-section">
+      <div class="section-label">📌 选择分隔符</div>
+      <div class="separator-options">
+        <button class="sep-btn active" data-value=",">英文逗号 ,</button>
+        <button class="sep-btn" data-value="，">中文逗号 ，</button>
+        <button class="sep-btn" data-value="|">竖线 |</button>
+        <button class="sep-btn" data-value=";">英文分号 ;</button>
+        <button class="sep-btn" data-value="；">中文分号 ；</button>
+        <button class="sep-btn" data-value="\t">制表符 Tab</button>
+        <button class="sep-btn" data-value=" ">空格</button>
+        <button class="sep-btn" data-value="/">斜杠 /</button>
+        <button class="sep-btn" data-value="-">横线 -</button>
+        <button class="sep-btn" data-value="·">中点 ·</button>
+      </div>
+      <div class="custom-sep-row">
+        <label>🔧 自定义分隔符：</label>
+        <input type="text" id="customSep" class="custom-input" placeholder="输入自定义分隔符..." maxlength="20">
+      </div>
+    </div>
+
+    <!-- 选项 -->
+    <div class="options-row">
+      <label class="option-item">
+        <input type="checkbox" id="trimOption" checked>
+        去除首尾空格
+      </label>
+      <label class="option-item">
+        <input type="checkbox" id="filterEmptyOption" checked>
+        过滤空行
+      </label>
+      <label class="option-item">
+        <input type="checkbox" id="dedupeOption">
+        去重（保留首次出现）
+      </label>
+    </div>
+
+    <!-- 输入输出 -->
+    <div class="io-grid">
+      <div class="io-box">
+        <label>📥 输入文本 <span id="inputCount"></span></label>
+        <textarea id="inputArea" placeholder="在此输入需要分割的文本...&#10;&#10;例如：苹果,香蕉,橙子,葡萄"></textarea>
+      </div>
+      <div class="io-box">
+        <label>📤 分割结果 <span id="outputCount"></span></label>
+        <textarea id="outputArea" readonly placeholder="分割后的结果将显示在此处，每行一项..."></textarea>
+      </div>
+    </div>
+
+    <!-- 按钮 -->
+    <div class="btn-row">
+      <button class="btn-split" onclick="doSplit()">✂️ 开始分割</button>
+      <button class="btn-copy" onclick="doCopy()">📋 复制结果</button>
+      <button class="btn-clear" onclick="doClear()">🗑️ 清空</button>
+    </div>
+
+    <div class="status-bar" id="statusBar"></div>
+
+    <!-- 历史记录 -->
+    <div class="history-section">
+      <div class="section-label">🕒 自定义分隔符历史</div>
+      <div class="history-tags" id="historyTags">
+        <span class="history-empty">暂无历史记录</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========== 状态管理 ==========
+    const STORAGE_KEY = 'text_splitter_custom_history';
+    const MAX_HISTORY = 10;
+
+    let currentSep = ',';
+    let isCustomMode = false;
+
+    // ========== 初始化 ==========
+    function init() {
+      renderHistory();
+      bindEvents();
+      updateInputCount();
+    }
+
+    // ========== 绑定事件 ==========
+    function bindEvents() {
+      // 预设按钮点击
+      document.querySelectorAll('.sep-btn').forEach(btn => {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.sep-btn').forEach(b => b.classList.remove('active'));
+          this.classList.add('active');
+          currentSep = this.dataset.value;
+          isCustomMode = false;
+          document.getElementById('customSep').classList.remove('active-custom');
+          document.getElementById('customSep').value = '';
+        });
+      });
+
+      // 自定义输入
+      const customInput = document.getElementById('customSep');
+      customInput.addEventListener('input', function () {
+        if (this.value.trim() !== '') {
+          document.querySelectorAll('.sep-btn').forEach(b => b.classList.remove('active'));
+          this.classList.add('active-custom');
+          currentSep = this.value;
+          isCustomMode = true;
+        } else {
+          this.classList.remove('active-custom');
+          isCustomMode = false;
+          // 恢复第一个按钮选中
+          const firstBtn = document.querySelector('.sep-btn');
+          firstBtn.classList.add('active');
+          currentSep = firstBtn.dataset.value;
+        }
+      });
+
+      // 输入框字数统计
+      document.getElementById('inputArea').addEventListener('input', updateInputCount);
+
+      // 支持 Enter 快捷键（Ctrl+Enter 分割）
+      document.getElementById('inputArea').addEventListener('keydown', function (e) {
+        if (e.ctrlKey && e.key === 'Enter') doSplit();
+      });
+    }
+
+    // ========== 核心分割逻辑 ==========
+    function doSplit() {
+      const input = document.getElementById('inputArea').value;
+      if (!input.trim()) {
+        showStatus('⚠️ 请先输入需要分割的文本', 'error');
+        return;
+      }
+
+      const sep = isCustomMode ? document.getElementById('customSep').value : currentSep;
+      if (!sep) {
+        showStatus('⚠️ 请选择或输入分隔符', 'error');
+        return;
+      }
+
+      const trim = document.getElementById('trimOption').checked;
+      const filterEmpty = document.getElementById('filterEmptyOption').checked;
+      const dedupe = document.getElementById('dedupeOption').checked;
+
+      // 执行分割
+      let parts = input.split(sep);
+
+      // 去除首尾空格
+      if (trim) parts = parts.map(p => p.trim());
+
+      // 过滤空行
+      if (filterEmpty) parts = parts.filter(p => p !== '');
+
+      // 去重
+      if (dedupe) {
+        const seen = new Set();
+        parts = parts.filter(p => {
+          if (seen.has(p)) return false;
+          seen.add(p);
+          return true;
+        });
+      }
+
+      const result = parts.join('\n');
+      document.getElementById('outputArea').value = result;
+
+      // 更新输出统计
+      document.getElementById('outputCount').textContent = `共 ${parts.length} 项`;
+
+      showStatus(`✅ 分割完成，共得到 ${parts.length} 项`, 'success');
+
+      // 保存自定义历史
+      if (isCustomMode && sep.trim()) {
+        saveHistory(sep);
+      }
+    }
+
+    // ========== 复制结果 ==========
+    function doCopy() {
+      const output = document.getElementById('outputArea').value;
+      if (!output) {
+        showStatus('⚠️ 没有可复制的内容', 'error');
+        return;
+      }
+      navigator.clipboard.writeText(output).then(() => {
+        showStatus('✅ 已复制到剪贴板', 'success');
+      }).catch(() => {
+        // 降级方案
+        document.getElementById('outputArea').select();
+        document.execCommand('copy');
+        showStatus('✅ 已复制到剪贴板', 'success');
+      });
+    }
+
+    // ========== 清空 ==========
+    function doClear() {
+      document.getElementById('inputArea').value = '';
+      document.getElementById('outputArea').value = '';
+      document.getElementById('outputCount').textContent = '';
+      document.getElementById('inputCount').textContent = '';
+      showStatus('已清空', '');
+    }
+
+    // ========== 输入字数统计 ==========
+    function updateInputCount() {
+      const val = document.getElementById('inputArea').value;
+      document.getElementById('inputCount').textContent = val ? `${val.length} 字符` : '';
+    }
+
+    // ========== 状态提示 ==========
+    function showStatus(msg, type) {
+      const bar = document.getElementById('statusBar');
+      bar.textContent = msg;
+      bar.className = 'status-bar ' + (type || '');
+      if (type === 'success') {
+        setTimeout(() => { bar.textContent = ''; bar.className = 'status-bar'; }, 3000);
+      }
+    }
+
+    // ========== 历史记录 ==========
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch { return []; }
+    }
+
+    function saveHistory(sep) {
+      let history = getHistory();
+      // 去重，置顶
+      history = history.filter(h => h !== sep);
+      history.unshift(sep);
+      if (history.length > MAX_HISTORY) history = history.slice(0, MAX_HISTORY);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const history = getHistory();
+      const container = document.getElementById('historyTags');
+      if (history.length === 0) {
+        container.innerHTML = '<span class="history-empty">暂无历史记录，使用自定义分隔符后会自动保存</span>';
+        return;
+      }
+      container.innerHTML = history.map(h => {
+        const display = h === '\t' ? 'Tab' : h === ' ' ? '空格' : h;
+        return `<span class="history-tag" onclick="useHistorySep(${JSON.stringify(h)})" title="点击使用：${display}">${display}</span>`;
+      }).join('');
+    }
+
+    function useHistorySep(sep) {
+      document.querySelectorAll('.sep-btn').forEach(b => b.classList.remove('active'));
+      const customInput = document.getElementById('customSep');
+      customInput.value = sep;
+      customInput.classList.add('active-custom');
+      currentSep = sep;
+      isCustomMode = true;
+      showStatus(`已选择自定义分隔符：「${sep === '\t' ? 'Tab' : sep === ' ' ? '空格' : sep}」`, 'success');
+    }
+
+    // ========== 启动 ==========
+    init();
+  </script>
+</body>
+
+</html>

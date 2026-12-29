@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>搜索引擎高级指令生成器</title>
+    <style>
+        :root {
+            --primary-color: #4a6fa5;
+            --secondary-color: #2c3e50;
+            --accent-color: #27ae60;
+            --light-color: #f8f9fa;
+            --dark-color: #333;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--dark-color);
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            overflow: hidden;
+        }
+        
+        header {
+            background: var(--primary-color);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .description {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+        
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .search-controls {
+            background: var(--light-color);
+            padding: 25px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--secondary-color);
+        }
+        
+        select, input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: var(--border-radius);
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        select:focus, input[type="text"]:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+        
+        .instructions {
+            background: #eef2f7;
+            padding: 25px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+        }
+        
+        h2 {
+            color: var(--secondary-color);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--primary-color);
+        }
+        
+        .instruction-item {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+        }
+        
+        .instruction-item h3 {
+            color: var(--primary-color);
+            margin-bottom: 8px;
+        }
+        
+        .instruction-item p {
+            color: #555;
+            font-size: 15px;
+            margin-bottom: 8px;
+        }
+        
+        .instruction-item code {
+            background: #f1f1f1;
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 14px;
+            display: inline-block;
+            margin: 2px 0;
+        }
+        
+        .search-preview {
+            margin-top: 25px;
+            padding: 20px;
+            background: var(--secondary-color);
+            color: white;
+            border-radius: var(--border-radius);
+        }
+        
+        .search-preview h3 {
+            margin-bottom: 15px;
+        }
+        
+        #search-query {
+            font-family: monospace;
+            font-size: 18px;
+            word-break: break-all;
+            background: #34495e;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            min-height: 60px;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius);
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            text-align: center;
+            margin: 5px;
+        }
+        
+        .btn:hover {
+            background: #3a5a80;
+            transform: translateY(-2px);
+        }
+        
+        .btn-search {
+            background: var(--accent-color);
+        }
+        
+        .btn-search:hover {
+            background: #219653;
+        }
+        
+        .search-engines {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        
+        .engine-group {
+            margin-bottom: 15px;
+            width: 100%;
+        }
+        
+        .engine-group h4 {
+            color: white;
+            margin-bottom: 10px;
+            font-size: 16px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            padding-bottom: 5px;
+        }
+        
+        .engine-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #7f8c8d;
+            font-size: 14px;
+            background: var(--light-color);
+            border-top: 1px solid #eaecef;
+        }
+        
+        .tips {
+            background: #fff9e6;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        
+        .tips h4 {
+            color: #856404;
+            margin-bottom: 5px;
+        }
+        
+        .toggle-engines {
+            display: block;
+            margin: 10px auto;
+            background: transparent;
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 5px 15px;
+            font-size: 14px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>搜索引擎高级指令生成器</h1>
+            <p class="description">使用高级搜索指令精准定位您需要的信息，支持30+个国内外搜索引擎</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="search-controls">
+                <h2>生成搜索指令</h2>
+                
+                <div class="form-group">
+                    <label for="keywords">关键词/短语</label>
+                    <input type="text" id="keywords" placeholder="输入您要搜索的主要内容">
+                </div>
+                
+                <div class="form-group">
+                    <label for="site">限定网站 (site:)</label>
+                    <input type="text" id="site" placeholder="例如：wikipedia.org">
+                </div>
+                
+                <div class="form-group">
+                    <label for="filetype">文件类型 (filetype:)</label>
+                    <select id="filetype">
+                        <option value="">不限文件类型</option>
+                        <option value="pdf">PDF文档</option>
+                        <option value="doc">Word文档</option>
+                        <option value="ppt">PowerPoint演示文稿</option>
+                        <option value="xls">Excel表格</option>
+                        <option value="txt">文本文件</option>
+                        <option value="zip">压缩文件</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="intitle">标题中包含 (intitle:)</label>
+                    <input type="text" id="intitle" placeholder="标题中必须包含的词">
+                </div>
+                
+                <div class="form-group">
+                    <label for="inurl">网址中包含 (inurl:)</label>
+                    <input type="text" id="inurl" placeholder="网址中必须包含的词">
+                </div>
+                
+                <div class="form-group">
+                    <label for="exclude">排除词语 (-)</label>
+                    <input type="text" id="exclude" placeholder="要排除的词，多个词用空格分隔">
+                </div>
+                
+                <div class="tips">
+                    <h4>使用提示</h4>
+                    <p>• 输入关键词后，系统会自动生成高级搜索指令</p>
+                    <p>• 点击下方搜索引擎按钮可直接跳转搜索</p>
+                    <p>• 不同搜索引擎对高级指令的支持程度可能不同</p>
+                </div>
+                
+                <div class="search-preview">
+                    <h3>生成的搜索指令</h3>
+                    <div id="search-query">请输入搜索条件...</div>
+                    
+                    <div class="search-engines">
+                        <div class="engine-group">
+                            <h4>常用搜索引擎</h4>
+                            <div class="engine-buttons">
+                                <a id="google-search" href="#" target="_blank" class="btn btn-search">Google</a>
+                                <a id="bing-search" href="#" target="_blank" class="btn btn-search">Bing</a>
+                                <a id="baidu-search" href="#" target="_blank" class="btn btn-search">百度</a>
+                                <a id="yandex-search" href="#" target="_blank" class="btn btn-search">Yandex</a>
+                            </div>
+                        </div>
+                        
+                        <div class="engine-group">
+                            <h4>中文搜索引擎</h4>
+                            <div class="engine-buttons">
+                                <a id="sogou-search" href="#" target="_blank" class="btn">搜狗</a>
+                                <a id="360-search" href="#" target="_blank" class="btn">360搜索</a>
+                                <a id="shenma-search" href="#" target="_blank" class="btn">神马</a>
+                                <a id="toutiao-search" href="#" target="_blank" class="btn">头条搜索</a>
+                            </div>
+                        </div>
+                        
+                        <div class="engine-group">
+                            <h4>国际搜索引擎</h4>
+                            <div class="engine-buttons">
+                                <a id="duckduckgo-search" href="#" target="_blank" class="btn">DuckDuckGo</a>
+                                <a id="ecosia-search" href="#" target="_blank" class="btn">Ecosia</a>
+                                <a id="startpage-search" href="#" target="_blank" class="btn">Startpage</a>
+                                <a id="qwant-search" href="#" target="_blank" class="btn">Qwant</a>
+                            </div>
+                        </div>
+                        
+                        <div class="engine-group">
+                            <h4>学术与专业搜索引擎</h4>
+                            <div class="engine-buttons">
+                                <a id="scholar-search" href="#" target="_blank" class="btn">Google学术</a>
+                                <a id="scihub-search" href="#" target="_blank" class="btn">Sci-Hub</a>
+                                <a id="wolfram-search" href="#" target="_blank" class="btn">WolframAlpha</a>
+                                <a id="worldcat-search" href="#" target="_blank" class="btn">WorldCat</a>
+                            </div>
+                        </div>
+                        
+                        <button class="toggle-engines" id="toggle-engines">显示更多搜索引擎</button>
+                        
+                        <div id="more-engines" class="hidden">
+                            <div class="engine-group">
+                                <h4>更多搜索引擎</h4>
+                                <div class="engine-buttons">
+                                    <a id="ask-search" href="#" target="_blank" class="btn">Ask.com</a>
+                                    <a id="aol-search" href="#" target="_blank" class="btn">AOL</a>
+                                    <a id="dogpile-search" href="#" target="_blank" class="btn">Dogpile</a>
+                                    <a id="gibiru-search" href="#" target="_blank" class="btn">Gibiru</a>
+                                    <a id="swisscows-search" href="#" target="_blank" class="btn">Swisscows</a>
+                                    <a id="mojeek-search" href="#" target="_blank" class="btn">Mojeek</a>
+                                    <a id="searx-search" href="#" target="_blank" class="btn">Searx</a>
+                                    <a id="metager-search" href="#" target="_blank" class="btn">MetaGer</a>
+                                    <a id="gigablast-search" href="#" target="_blank" class="btn">Gigablast</a>
+                                    <a id="naver-search" href="#" target="_blank" class="btn">Naver</a>
+                                    <a id="daum-search" href="#" target="_blank" class="btn">Daum</a>
+                                    <a id="yahoo-japan-search" href="#" target="_blank" class="btn">Yahoo Japan</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="instructions">
+                <h2>高级搜索指令指南</h2>
+                
+                <div class="instruction-item">
+                    <h3>site: - 限定特定网站</h3>
+                    <p>将搜索结果限制在特定网站或域名内。</p>
+                    <code>人工智能 site:edu.cn</code> - 在中国教育网搜索人工智能内容
+                </div>
+                
+                <div class="instruction-item">
+                    <h3>filetype: - 搜索特定文件类型</h3>
+                    <p>查找特定类型的文件，如PDF、DOC、PPT等。</p>
+                    <code>市场分析报告 filetype:pdf</code> - 搜索PDF格式的市场分析报告
+                </div>
+                
+                <div class="instruction-item">
+                    <h3>intitle: - 标题中包含</h3>
+                    <p>搜索网页标题中包含特定词语的页面。</p>
+                    <code>intitle:个人博客</code> - 搜索标题中含有"个人博客"的页面
+                </div>
+                
+                <div class="instruction-item">
+                    <h3>inurl: - URL中包含</h3>
+                    <p>搜索网址中包含特定词语的页面。</p>
+                    <code>inurl:login</code> - 搜索登录页面
+                </div>
+                
+                <div class="instruction-item">
+                    <h3>"短语" - 精确匹配</h3>
+                    <p>使用引号搜索完全匹配的短语。</p>
+                    <code>"机器学习入门指南"</code> - 精确匹配这个短语
+                </div>
+                
+                <div class="instruction-item">
+                    <h3>- - 排除词语</h3>
+                    <p>使用减号排除包含特定词语的结果。</p>
+                    <code>苹果 -手机 -公司</code> - 搜索水果苹果，排除手机和公司
+                </div>
+                
+                <div class="instruction-item">
+                    <h3>OR - 或操作</h3>
+                    <p>搜索包含任一词语的结果（注意OR必须大写）。</p>
+                    <code>人工智能 OR 机器学习</code> - 搜索包含人工智能或机器学习的结果
+                </div>
+                
+                <div class="instruction-item">
+                    <h3>related: - 相关网站</h3>
+                    <p>查找与指定网站相关的网站。</p>
+                    <code>related:amazon.com</code> - 查找与亚马逊类似的网站
+                </div>
+                
+                <div class="instruction-item">
+                    <h3>.. - 数值范围</h3>
+                    <p>搜索特定范围内的数值。</p>
+                    <code>手机 2000..3000元</code> - 搜索价格在2000到3000元之间的手机
+                </div>
+                
+                <div class="instruction-item">
+                    <h3>allintext: - 正文中包含</h3>
+                    <p>搜索正文中包含特定词语的页面。</p>
+                    <code>allintext:区块链 技术</code> - 搜索正文中包含"区块链"和"技术"的页面
+                </div>
+                
+                <div class="tips">
+                    <h4>使用技巧</h4>
+                    <p>• 组合使用多个指令可以更精确地定位结果</p>
+                    <p>• 不同搜索引擎对高级指令的支持程度不同</p>
+                    <p>• 学术搜索引擎适合查找论文和学术资料</p>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>© 2023 搜索引擎高级指令生成器 | 帮助您更精准地搜索互联网信息</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const inputs = document.querySelectorAll('input, select');
+            const searchQuery = document.getElementById('search-query');
+            const toggleEnginesBtn = document.getElementById('toggle-engines');
+            const moreEngines = document.getElementById('more-engines');
+            
+            // 搜索引擎配置
+            const searchEngines = {
+                'google-search': 'https://www.google.com/search?q=',
+                'bing-search': 'https://www.bing.com/search?q=',
+                'baidu-search': 'https://www.baidu.com/s?wd=',
+                'yandex-search': 'https://yandex.com/search/?text=',
+                'sogou-search': 'https://www.sogou.com/web?query=',
+                '360-search': 'https://www.so.com/s?q=',
+                'shenma-search': 'https://m.sm.cn/s?q=',
+                'toutiao-search': 'https://so.toutiao.com/search?keyword=',
+                'duckduckgo-search': 'https://duckduckgo.com/?q=',
+                'ecosia-search': 'https://www.ecosia.org/search?q=',
+                'startpage-search': 'https://www.startpage.com/do/search?q=',
+                'qwant-search': 'https://www.qwant.com/?q=',
+                'scholar-search': 'https://scholar.google.com/scholar?q=',
+                'scihub-search': 'https://sci-hub.se/',
+                'wolfram-search': 'https://www.wolframalpha.com/input/?i=',
+                'worldcat-search': 'https://www.worldcat.org/search?q=',
+                'ask-search': 'https://www.ask.com/web?q=',
+                'aol-search': 'https://search.aol.com/aol/search?q=',
+                'dogpile-search': 'https://www.dogpile.com/serp?q=',
+                'gibiru-search': 'https://gibiru.com/results.html?q=',
+                'swisscows-search': 'https://swisscows.com/web?query=',
+                'mojeek-search': 'https://www.mojeek.com/search?q=',
+                'searx-search': 'https://searx.info/search?q=',
+                'metager-search': 'https://metager.org/meta/meta.ger3?eingabe=',
+                'gigablast-search': 'https://www.gigablast.com/search?q=',
+                'naver-search': 'https://search.naver.com/search.naver?query=',
+                'daum-search': 'https://search.daum.net/search?q=',
+                'yahoo-japan-search': 'https://search.yahoo.co.jp/search?p='
+            };
+            
+            // 为所有输入元素添加事件监听
+            inputs.forEach(input => {
+                input.addEventListener('input', updateSearchQuery);
+            });
+            
+            // 切换更多搜索引擎显示
+            toggleEnginesBtn.addEventListener('click', function() {
+                if (moreEngines.classList.contains('hidden')) {
+                    moreEngines.classList.remove('hidden');
+                    toggleEnginesBtn.textContent = '隐藏更多搜索引擎';
+                } else {
+                    moreEngines.classList.add('hidden');
+                    toggleEnginesBtn.textContent = '显示更多搜索引擎';
+                }
+            });
+            
+            function updateSearchQuery() {
+                let query = '';
+                
+                // 获取关键词
+                const keywords = document.getElementById('keywords').value.trim();
+                if (keywords) {
+                    query += keywords;
+                }
+                
+                // 获取site限定
+                const site = document.getElementById('site').value.trim();
+                if (site) {
+                    query += ` site:${site}`;
+                }
+                
+                // 获取文件类型
+                const filetype = document.getElementById('filetype').value;
+                if (filetype) {
+                    query += ` filetype:${filetype}`;
+                }
+                
+                // 获取标题中包含
+                const intitle = document.getElementById('intitle').value.trim();
+                if (intitle) {
+                    query += ` intitle:${intitle}`;
+                }
+                
+                // 获取URL中包含
+                const inurl = document.getElementById('inurl').value.trim();
+                if (inurl) {
+                    query += ` inurl:${inurl}`;
+                }
+                
+                // 获取排除词
+                const exclude = document.getElementById('exclude').value.trim();
+                if (exclude) {
+                    const excludeTerms = exclude.split(' ');
+                    excludeTerms.forEach(term => {
+                        if (term) {
+                            query += ` -${term}`;
+                        }
+                    });
+                }
+                
+                // 更新搜索指令显示
+                if (query) {
+                    searchQuery.textContent = query;
+                } else {
+                    searchQuery.textContent = '请输入搜索条件...';
+                }
+                
+                // 更新所有搜索引擎链接
+                const encodedQuery = encodeURIComponent(query);
+                
+                for (const [engineId, baseUrl] of Object.entries(searchEngines)) {
+                    const engineLink = document.getElementById(engineId);
+                    if (engineLink) {
+                        // 特殊处理Sci-Hub，它需要DOI或URL而不是搜索词
+                        if (engineId === 'scihub-search') {
+                            engineLink.href = baseUrl + (query ? encodeURIComponent(query) : '');
+                        } else {
+                            engineLink.href = baseUrl + encodedQuery;
+                        }
+                    }
+                }
+            }
+            
+            // 初始化
+            updateSearchQuery();
+        });
+    </script>
+</body>
+</html>
